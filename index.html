@@ -3938,7 +3938,8 @@ function parseSheetNum(s){
   return Number.isFinite(n) ? n : null;
 }
 async function fetchSheetCsv(gid){
-  const res = await fetch(sheetCsvUrl(gid));
+  // cache-busting + no-store: a page load or manual Refresh must never be served an older cached copy
+  const res = await fetch(sheetCsvUrl(gid) + '&_=' + Date.now(), {cache:'no-store'});
   const text = await res.text();
   window.__pm1SheetSig[gid] = sheetTextSig(text);   // fingerprint for the auto-refresh check
   return parseSheetCSV(text);
@@ -7110,6 +7111,7 @@ if(moreExportBtnEl) moreExportBtnEl.addEventListener('click', ()=>{ const mm = d
 function triggerRefresh(){
   const btn = document.getElementById('refreshBtn');
   if(btn){ btn.classList.add('spinning'); btn.disabled = true; }
+  try{ sessionStorage.setItem(SHEET_RESUME_KEY, JSON.stringify({ page:currentPageId, y:window.scrollY, t:Date.now() })); }catch(e){}
   setTimeout(()=>{ location.reload(); }, 420);
 }
 const refreshBtnEl = document.getElementById('refreshBtn');
@@ -17888,7 +17890,7 @@ if(resume && Date.now() - resume.t < 3*60*1000 && document.querySelector('.page[
 }
 boot();
 (function initSheetAutoRefresh(){
-  const POLL_MS = 5 * 60 * 1000;           // check every 5 minutes while the page is open
+  const POLL_MS = 60 * 60 * 1000;          // check every hour while the page is open
   const IDLE_MS = 20 * 1000;               // don't reload while someone is typing / just interacted
   // tabs that change during the day (hourly logsheets, lab results, daily data)
   const WATCH = ['dailyAct', 'cookingLog', 'brownStock', 'bleaching', 'qcLabFl1', 'morningLog', 'dataAnalysis'];
