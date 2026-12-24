@@ -681,6 +681,10 @@
   .ya-overview-col{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:12px;color:var(--ink-2);}
   .ya-overview-title{font-size:12.5px;font-weight:800;color:var(--ink);margin-bottom:8px;}
   .ya-controls{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:10px;}
+  .wcmp-avg{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:5px 12px;font-size:11px;color:var(--ink-2);}
+  .wcmp-avg .it{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+  .wcmp-avg .dot{width:9px;height:9px;border-radius:3px;flex:none;}
+  .wcmp-avg b{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink);}
   .ya-picker{display:flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:6px 10px;}
   .ya-picker .yp-lbl{font-size:10.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;}
   .ya-picker select, .ya-picker input{font:inherit;font-size:11.5px;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:3px 6px;}
@@ -2892,6 +2896,7 @@
               <div class="mon-group-head"><span class="gi">🌲</span><span class="gt">Wood species Pulp mill 1 + Pulp mill 2 (ตารางเปรียบเทียบ)</span><span class="gs">12 คอลัมภ์ · เลือกช่วงข้อมูลที่ต้องการ</span></div>
               <div class="ya-controls">
                 <span id="woodCmpRpk"></span>
+                <span class="wcmp-avg" id="woodCmpAvgBox" aria-live="polite"></span>
               </div>
               <div class="md-chart-wrap"><canvas id="woodCmpChart"></canvas></div><div class="legend-row" id="woodCmpLegend"></div>
               <div class="md-body" id="woodCmpBody"></div>
@@ -14874,6 +14879,30 @@ function woodCmpRangeLabel(range){
   const dayWord = EN ? 'days' : 'วัน';
   return lbl+': '+f(range.start)+' – '+f(range.end)+' ('+range.spanDays+' '+dayWord+')';
 }
+/* Average species Yield of the selected range, per mill: the mean of the DAILY Yield values inside
+   the exact window (also when the chart/table switch to monthly rows, so a part-month at either end
+   counts only its selected days). Days missing any of the 5 species are skipped, as in the table. */
+function woodCmpRangeAvg(range, which){
+  if(!range) return null;
+  const maps = WOOD_CMP_COLS.map(c=> new Map((CHIP_MON_SERIES[c[which]]||[]).map(x=> [x.ts, x.v])));
+  let sum = 0, n = 0;
+  maps[0].forEach((v, ts)=> {
+    if(ts < range.lo || ts > range.hi) return;
+    const y = woodCmpYieldValue(maps.map(m=> m.get(ts) ?? null));
+    if(y != null){ sum += y; n++; }
+  });
+  return n ? { avg:sum/n, n } : null;
+}
+function woodCmpRenderAvg(range){
+  const box = document.getElementById('woodCmpAvgBox');
+  if(!box) return;
+  const EN = currentLang==='en';
+  const item = (name, col, r)=> '<span class="it"'+(r ? ' title="'+(EN ? 'Average of '+r.n+' days with data' : 'เฉลี่ยจาก '+r.n+' วันที่มีข้อมูล')+'"' : '')+'><span class="dot" style="background:'+col+'"></span>'+name+' <b>'+(r ? r.avg.toFixed(3) : '—')+'</b></span>';
+  box.innerHTML = '<span>'+(EN ? 'Average species Yield, selected range' : 'Yield สายพันธุ์เฉลี่ยช่วงที่เลือก')+'</span>'
+    + item('Pulp mill 1', '#5B8C2A', woodCmpRangeAvg(range, 'key'))
+    + item('Pulp mill 2', '#2A8C6E', woodCmpRangeAvg(range, 'pairKey'))
+    + '<span>Bdt/Adt</span>';
+}
 let woodCmpChart = null;
 /* Chart plots exactly what the table shows for the resolved range: one point per day when the
    range is ≤31 days, one point per month otherwise — never a fixed Jan–Dec calendar year. */
@@ -14945,6 +14974,7 @@ function woodCmpRenderBody(){
   if(!body) return;
   const range = woodCmpResolveRange();
   woodCmpDrawChart(range);
+  woodCmpRenderAvg(range);
   const cols = WOOD_CMP_COLS.map(c=> {
     const meta = CHIP_MON_META.find(x=> x.key===c.key);
     return { label:c.label, key:c.key, pairKey:c.pairKey, dec: meta ? meta.dec : 1 };
