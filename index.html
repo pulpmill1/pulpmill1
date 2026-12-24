@@ -14834,9 +14834,19 @@ function woodCmpYieldValue(vals){
    Default "14d" shows the most recent 14 days on open. */
 const WOOD_CMP_RANGE = { preset:'14d', custom:null };
 const WOOD_CMP_MONTHLY_THRESHOLD_DAYS = 31;
-function woodCmpAvg(series, y, mi){
-  const vals = series.filter(x=> x.y===y && x.mi===mi).map(x=> x.v);
-  return vals.length ? vals.reduce((a,b)=> a+b, 0)/vals.length : null;
+/* Monthly species averages, shared by the comparison table/chart and the 100% stacked charts.
+   Only days with all 5 species count (same rule as the daily rows). Averaging each species on its
+   own let days logged as just "Other 100%" (the rest blank) inflate Other, so a month's mix summed
+   to more than 100% and its Yield came out too high (e.g. Oct 2025: 2.319 instead of 2.040). */
+function woodCompleteDays(seriesKeys){
+  const maps = seriesKeys.map(k=> new Map((CHIP_MON_SERIES[k]||[]).map(x=> [x.ts, x.v])));
+  return (CHIP_MON_SERIES[seriesKeys[0]]||[])
+    .map(x=> ({ y:x.y, mi:x.mi, vals:maps.map(m=> m.get(x.ts) ?? null) }))
+    .filter(r=> r.vals.every(v=> v!=null));
+}
+function woodMonthAvg(days, nSpecies, y, mi){
+  const rows = days.filter(r=> r.y===y && r.mi===mi);
+  return Array.from({length:nSpecies}, (_, i)=> rows.length ? rows.reduce((a,r)=> a+r.vals[i], 0)/rows.length : null);
 }
 /* Generic core (no series baked in) — reused by the 100% stacked-bar sections below, each of
    which has its own independent rpk bar state. Spans of ≤31 days list every day (like the old
@@ -14862,24 +14872,11 @@ function woodCmpResolveRange(){
    but generalised to any start/end month pair. */
 function woodCmpMonthsInRange(start, end, cols){
   const months = [];
-  /* Only days with all 5 species count (same rule as the daily rows). Averaging each species on its
-     own let days logged as just "Other 100%" (the rest blank) inflate Other, so a month's mix summed
-     to more than 100% and its Yield came out too high (e.g. Oct 2025: 2.319 instead of 2.040). */
-  const completeDays = seriesKeys=> {
-    const maps = seriesKeys.map(k=> new Map((CHIP_MON_SERIES[k]||[]).map(x=> [x.ts, x.v])));
-    return (CHIP_MON_SERIES[seriesKeys[0]]||[])
-      .map(x=> ({ y:x.y, mi:x.mi, vals:maps.map(m=> m.get(x.ts) ?? null) }))
-      .filter(r=> r.vals.every(v=> v!=null));
-  };
-  const monthAvg = (days, y, mi)=> {
-    const rows = days.filter(r=> r.y===y && r.mi===mi);
-    return cols.map((c,i)=> rows.length ? rows.reduce((a,r)=> a+r.vals[i], 0)/rows.length : null);
-  };
-  const ownDays = completeDays(cols.map(c=> c.key)), pairDays = completeDays(cols.map(c=> c.pairKey));
+  const ownDays = woodCompleteDays(cols.map(c=> c.key)), pairDays = woodCompleteDays(cols.map(c=> c.pairKey));
   let y = start.y, mi = start.mi;
   while(y < end.y || (y===end.y && mi<=end.mi)){
-    const own = monthAvg(ownDays, y, mi);
-    const pair = monthAvg(pairDays, y, mi);
+    const own = woodMonthAvg(ownDays, cols.length, y, mi);
+    const pair = woodMonthAvg(pairDays, cols.length, y, mi);
     if(own.some(v=> v!=null) || pair.some(v=> v!=null)) months.push({y, mi, own, pair});
     mi++; if(mi>11){ mi=0; y++; }
   }
@@ -15060,10 +15057,10 @@ const WOOD_STACK_KEYS = {};   // prefix -> {own:[5 series keys], pair:[5 series 
 function woodStackRows(range, seriesKeys){
   if(!range) return [];
   if(range.isMonthly){
-    const rows = [];
+    const rows = [], days = woodCompleteDays(seriesKeys);
     let y = range.start.y, mi = range.start.mi;
     while(y < range.end.y || (y===range.end.y && mi<=range.end.mi)){
-      const vals = seriesKeys.map(k=> woodCmpAvg(CHIP_MON_SERIES[k]||[], y, mi));
+      const vals = woodMonthAvg(days, seriesKeys.length, y, mi);
       if(vals.every(v=> v!=null)) rows.push({ y, mi, d:null, vals });
       mi++; if(mi>11){ mi=0; y++; }
     }
