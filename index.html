@@ -14862,10 +14862,24 @@ function woodCmpResolveRange(){
    but generalised to any start/end month pair. */
 function woodCmpMonthsInRange(start, end, cols){
   const months = [];
+  /* Only days with all 5 species count (same rule as the daily rows). Averaging each species on its
+     own let days logged as just "Other 100%" (the rest blank) inflate Other, so a month's mix summed
+     to more than 100% and its Yield came out too high (e.g. Oct 2025: 2.319 instead of 2.040). */
+  const completeDays = seriesKeys=> {
+    const maps = seriesKeys.map(k=> new Map((CHIP_MON_SERIES[k]||[]).map(x=> [x.ts, x.v])));
+    return (CHIP_MON_SERIES[seriesKeys[0]]||[])
+      .map(x=> ({ y:x.y, mi:x.mi, vals:maps.map(m=> m.get(x.ts) ?? null) }))
+      .filter(r=> r.vals.every(v=> v!=null));
+  };
+  const monthAvg = (days, y, mi)=> {
+    const rows = days.filter(r=> r.y===y && r.mi===mi);
+    return cols.map((c,i)=> rows.length ? rows.reduce((a,r)=> a+r.vals[i], 0)/rows.length : null);
+  };
+  const ownDays = completeDays(cols.map(c=> c.key)), pairDays = completeDays(cols.map(c=> c.pairKey));
   let y = start.y, mi = start.mi;
   while(y < end.y || (y===end.y && mi<=end.mi)){
-    const own = cols.map(c=> woodCmpAvg(CHIP_MON_SERIES[c.key]||[], y, mi));
-    const pair = cols.map(c=> woodCmpAvg(CHIP_MON_SERIES[c.pairKey]||[], y, mi));
+    const own = monthAvg(ownDays, y, mi);
+    const pair = monthAvg(pairDays, y, mi);
     if(own.some(v=> v!=null) || pair.some(v=> v!=null)) months.push({y, mi, own, pair});
     mi++; if(mi>11){ mi=0; y++; }
   }
