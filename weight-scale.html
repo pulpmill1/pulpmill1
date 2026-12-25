@@ -46,6 +46,7 @@ button{cursor:pointer}button:hover{background:var(--surface-2)}
 .find b{display:block;font-weight:600}.find li{color:var(--ink-2)}.find li b{color:var(--ink)}
 .opts{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}.seg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .sdg>div{min-width:0}.sdg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.sdg .sb{width:32%;min-width:90px}.sdg .sb i{display:block;height:14px;border-radius:0 4px 4px 0}.sdg tr.all td{font-weight:600;border-bottom:0}
+.kwm td{text-align:center;min-width:64px;line-height:1.35}.kwm th{text-align:center}.kwm th:first-child{text-align:left}.kwm small{display:block;color:var(--ink-2);font-size:12px}.vd{white-space:nowrap}.vd i{display:inline-block;font-style:normal;width:18px;height:18px;line-height:18px;border-radius:9px;text-align:center;font-size:12px;font-weight:600;margin-right:6px}.v-scale i,.c-scale{background:var(--hi1);color:var(--on-soft)}.v-real i,.c-real{background:var(--lo1);color:var(--on-soft)}.v-proc i,.c-proc{background:var(--mid);color:var(--on-soft)}.v-unclear i{background:none;box-shadow:inset 0 0 0 1.5px var(--ink-3);color:var(--ink-2)}.v-ok i,.v-few i{background:var(--surface-2);color:var(--ink-2)}
 h3.ch{font-size:14px;font-weight:600;margin:14px 0 2px}details{margin-top:12px}summary{cursor:pointer;color:var(--accent-ink);font-size:13px;padding:6px 0}#pivot{max-height:420px;overflow:auto}#pivot th{position:sticky;top:0;background:var(--surface)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 4px;color:var(--ink-2);font-size:12.5px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -106,6 +107,15 @@ h2.gap{margin-top:22px;font-size:14px}
       <section class="card"><h2>ค่า SD ของน้ำหนักไม้สับราย Digester</h2><p class="sub" id="sdSub"></p>
         <div class="sdg"><div><h3 class="ch">GT/batch</h3><div class="scroll" id="sdGt"></div></div><div><h3 class="ch">Bdt/batch</h3><div class="scroll" id="sdBdt"></div></div></div>
         <p class="note">SD แบบ sample (n − 1) เท่ากับ STDEV ในชีต · CV = SD ÷ ค่าเฉลี่ย · แถว "รวม" คิดจากทุก batch ของหม้อที่เลือก จึงรวมความต่างระหว่างหม้อด้วย</p></section>
+      <section class="card"><h2>Kappa กับ Weight: ตรวจน้ำหนักไม้สับด้วย Kappa</h2>
+        <p class="sub">เติม EA (WL) เป็น ton/batch เท่ากันทุกหม้อ ถ้าไม้หนักจริง EA ต่อไม้จะลดลงและ Kappa ควรสูงขึ้น ถ้าน้ำหนักต่างจากหม้ออื่นแต่ Kappa ไม่ต่างตาม ควรตรวจ Weight scale</p>
+        <p class="sub" id="kwSub"></p>
+        <label style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-top:8px">ถ้าไม้หนักขึ้นจริง 1% คาดว่า Kappa เพิ่ม <input type="number" id="ks" value="0.04" min="0.01" max="1" step="0.01" style="width:80px"></label>
+        <div class="scroll" id="kwTable" style="margin-top:10px"></div>
+        <div class="sdg"><div><h3 class="ch">เทียบกับหม้ออื่นในวันเดียวกัน</h3><p class="sub">1 จุด = 1 หม้อ · เส้นกากบาท = ช่วงเชื่อมั่น 95% · เส้นประ = Kappa ที่ควรต่างถ้าน้ำหนักจริง</p><div id="kwQuad"></div></div>
+        <div><h3 class="ch">ราย batch</h3><div class="opts" style="margin:4px 0"><div class="seg" id="kwX" role="group" aria-label="แกนนอน"></div></div><p class="sub" id="kwFit"></p><div id="kwXY"></div></div></div>
+        <h3 class="ch">สัญญาณรายเดือน</h3><p class="sub">น้ำหนัก (%) และ Kappa ที่ต่างจากหม้ออื่นในวันเดียวกัน ไม่ขึ้นกับตัวกรองช่วงเวลา</p><div class="legend" id="kwLg"></div><div class="scroll" id="kwMonths"></div>
+        <p class="note" id="kwNote"></p></section>
       <section class="card find"><h2>ประเด็นที่ควรดูในช่วงที่เลือก</h2><ul id="find"></ul></section>
       <section class="card s7"><h2>เปรียบเทียบราย Digester</h2><p class="sub">ค่าเบี่ยงเบนเฉลี่ยจาก Weight Standard และสัดส่วน batch ตามระดับ alarm · กดชื่อหม้อเพื่อเลือกหรือยกเลิก</p>
         <div class="legend" id="lgAlarm"></div><div class="scroll" id="digs"></div></section>
@@ -131,6 +141,8 @@ const SHEET='1S1RChdnPKbrBhoYwqCAA1Yt0Hx4f7xYflMhKc5qKIJE', GID=2136548938;
    (เช่น "-0" ใน Weight after discharge) ออกเป็นค่าว่าง ส่วน export ให้ข้อความครบ แต่อาจได้เฉพาะแถวที่ filter แสดงอยู่ */
 const URLS=[`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&headers=0&gid=${GID}&range=A4:AD`,
             `https://docs.google.com/spreadsheets/d/${SHEET}/export?format=csv&gid=${GID}`];
+/* EA charge จริง (ton/batch) และ H-factor จริง จาก Cooking Log ในชีต "Data Base Fiberline 1" คอลัมน์ D วันที่, E Cooking No., H Digester, BO EA, BZ H-factor */
+const COOK='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=937055806&tq='+encodeURIComponent('select D,E,H,BO,BZ');
 const C={date:0,no:1,acc:2,shift:3,dig:4,gt:5,dis:11,dpl:12,bdt:13,dry:14,bd:15,pf:16,std:17,kappa:29};
 const L1=3,L2=4.5,ZERO=[-6,6],SPAN=[305,335],VOL=0.3,DAY=864e5,DIGS=[1,2,3,4,5];
 const MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -175,13 +187,24 @@ function build(raw){
   group(out,r=>r.t).forEach(g=>g.forEach((r,i)=>r.x=r.t+DAY*(i+.5)/g.length));   /* ตำแหน่งแกนเวลา: กระจายตามลำดับการต้มในวัน เพราะชีตไม่มีเวลา */
   BADN=bad;MISS=maxAcc&&out.length<maxAcc*.85?maxAcc-out.length:0;return out;
 }
+/* Kappa ที่ควรเปลี่ยนเมื่อไม้จริงเปลี่ยน 1% ที่ EA ton/batch คงที่: ค่าเริ่มต้นจาก regression ภายในวันเดียวกันของปี 2026 (EA ton +1% → Kappa −0.036) */
+let KS=.04,KH=null,COOKOK=false,CKWAIT=false;
+async function getCook(){try{const r=await fetch(COOK+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw 0;return parseCSV(await r.text())}catch(e){return null}}
+function joinCook(rows,ck){
+  COOKOK=!!ck;const m=new Map();(ck||[]).forEach(x=>{const d=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x[0]||'');if(d)m.set(Date.UTC(+d[3],d[2]-1,+d[1])+'|'+num(x[1]),x)});
+  rows.forEach(r=>{const x=m.get(r.t+'|'+num(r.no)),ea=x&&num(x[2])===r.dig?num(x[3]):null,h=x&&num(x[2])===r.dig?num(x[4]):null;
+    r.ea=ea>10&&ea<20?ea:null;r.h=h>300&&h<900?h:null;r.eap=r.ea&&r.bdt?r.ea/r.bdt*100:null});
+  /* ผลของ H-factor ต่อ Kappa: regression ภายในวันเดียวกัน คุมน้ำหนักไว้ */
+  let ww=0,wh=0,hh=0,wk=0,hk=0,n=0;group(rows.filter(r=>r.kappa!=null&&r.h!=null&&r.dev!=null&&Math.abs(r.dev)<12),r=>r.t).forEach(g=>{if(g.length<3)return;const a=mean(vals(g,'dev')),b=mean(vals(g,'h')),c=mean(vals(g,'kappa'));g.forEach(r=>{const w=r.dev-a,h=r.h-b,k=r.kappa-c;ww+=w*w;wh+=w*h;hh+=h*h;wk+=w*k;hk+=h*k;n++})});
+  const det=ww*hh-wh*wh;KH=n>200&&det>0?(hk*ww-wk*wh)/det:0;
+  return rows}
 async function load(){
   $('reload').disabled=true;let err;
   try{
-    const [g,x]=await Promise.all(URLS.map(async u=>{try{const r=await fetch(u+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const v=parseCSV(await r.text());if(!v.some(c=>/^\s*\d+\/\d+\/\d{4}/.test(c[0])))throw Error('ไม่พบแถวข้อมูล');return v}catch(e){err=e;return null}}));
+    const cook=getCook(),[g,x]=await Promise.all(URLS.map(async u=>{try{const r=await fetch(u+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const v=parseCSV(await r.text());if(!v.some(c=>/^\s*\d+\/\d+\/\d{4}/.test(c[0])))throw Error('ไม่พบแถวข้อมูล');return v}catch(e){err=e;return null}}));
     if(!g&&!x)throw err;
     PART=!g||!x;const best=build(g&&x?fill(g,x):g||x);if(!best.length)throw Error('ไม่พบ batch ที่ชั่งแล้ว');
-    const first=!ROWS.length;ROWS=best;$('msg').hidden=true;$('app').hidden=$('filters').hidden=false;
+    const first=!ROWS.length;ROWS=joinCook(best,null);CKWAIT=true;cook.then(ck=>{if(ROWS!==best)return;CKWAIT=false;joinCook(best,ck);const A=pick(S.from,S.to);kappa(A)});$('msg').hidden=true;$('app').hidden=$('filters').hidden=false;
     $('warn').hidden=!MISS;if(MISS)$('warn').textContent=`ข้อมูลอาจไม่ครบ: ได้ ${f(ROWS.length,0)} batch แต่เลข Cooking Batch ACC. สูงกว่านี้ ${f(MISS,0)} ตรวจสอบว่าชีตเปิด filter ค้างไว้หรือไม่`;
     if(first)preset('month');else render();
   }catch(e){
@@ -255,7 +278,7 @@ function render(){
     ['อยู่ในเกณฑ์ ±3%',f(a.in1,0),'%',cmp(a.in1,b.in1,0,' จุด')],
     ['Alarm level 2 (เกิน ±4.5%)',f(a.l2,0),'%',cmp(a.l2,b.l2,0,' จุด')]
   ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="d">${k[3]}</div></div>`).join('');
-  findings(A,a);trend();sdTables(A);digesters();hist(A,a);heat();scale();inputs(A);batches(A);
+  findings(A,a);trend();sdTables(A);kappa(A);digesters();hist(A,a);heat();scale();inputs(A);batches(A);
   $('foot').textContent=`ที่มา: Google Sheet "Weight scale" แท็บ Weight ดึงสดทุกครั้งที่เปิดหน้า · ค่าที่เป็นไปไม่ได้ทางกายภาพถูกตัดออกจากการคำนวณ ${BADN} ค่า (GT ≤ 50 หรือ ≥ 200, after discharge เกิน ±50 ton, after DPL นอก 200–450 ton, Kappa นอก 5–40) · batch ที่ชีตยังไม่คำนวณ Weight Standard ใช้ Bulk density × Packing factor × 0.3 แทน และมีเครื่องหมาย * ในตาราง`+(PART?' · ครั้งนี้ดึงข้อมูลได้ทางเดียว บางเซลล์หรือบางแถวอาจขาด กด "โหลดข้อมูลใหม่" เพื่อลองอีกครั้ง':'');
 }
 function findings(A,a){
@@ -337,6 +360,67 @@ function trend(){
       :`<table><thead><tr><th>ช่วง</th><th>Batch</th>${['GT','Bdt'].map(u=>D.map(d=>`<th>D${d} ${u}</th>`).join('')+(D.length>1?`<th>เฉลี่ย ${u}</th>`:'')).join('')}</tr></thead><tbody>${R.map(([x,,g])=>`<tr><td>${name(x)}</td><td>${g.length}</td>${[['gt',1],['bdt',2]].map(([k,n])=>D.map(d=>`<td>${f(mean(vals(g.filter(r=>r.dig===d),k)),n)}</td>`).join('')+(D.length>1?`<td><b>${f(mean(vals(g,k)),n)}</b></td>`:'')).join('')}</tr>`).join('')}</tbody></table>`)};
   $('pv').ontoggle=table;table();
 }
+/* ---------- Kappa กับ Weight ---------- */
+const VD={scale:['!','ควรตรวจ Weight scale','น้ำหนักต่าง แต่ Kappa ไม่ต่างตามที่ควร'],real:['✓','น่าจะเป็นน้ำหนักจริง','Kappa ต่างไปทางเดียวกันและขนาดสอดคล้องกับน้ำหนัก'],proc:['?','ดูปัจจัยอื่น','Kappa ต่างเกินกว่าที่น้ำหนักอธิบายได้'],unclear:['~','น้ำหนักต่าง แต่ยังแยกไม่ได้','ช่วงเชื่อมั่นของ Kappa กว้างเกินไป ให้เลือกช่วงเวลายาวขึ้น'],ok:['·','ไม่พบความต่างชัดเจน',''],few:['–','ข้อมูลยังน้อย','ต้องมีอย่างน้อย 20 batch']};
+const tag=v=>`<span class="vd v-${v}"><i>${VD[v][0]}</i>${VD[v][1]}</span>`;
+/* เทียบแต่ละ batch กับค่าเฉลี่ยของหม้ออื่นในวันเดียวกัน จึงตัดผลของชนิดไม้ ความชื้น และการปรับ EA รายวันออก */
+function versus(rows){
+  const o={};DIGS.forEach(d=>o[d]={w:[],k:[]});
+  group(rows.filter(r=>r.kappa!=null&&r.dev!=null&&Math.abs(r.dev)<15),r=>r.t).forEach(g=>{
+    const hv=vals(g,'h'),h0=mean(hv),adj=r=>r.kappa-(r.h!=null&&h0!=null&&KH?KH*(r.h-h0):0);
+    DIGS.forEach(d=>{const a=g.filter(r=>r.dig===d),b=g.filter(r=>r.dig!==d);if(!a.length||b.length<3)return;const w=mean(vals(b,'dev')),k=mean(b.map(adj));a.forEach(r=>{o[d].w.push(r.dev-w);o[d].k.push(adj(r)-k)})})});
+  return DIGS.map(d=>{const {w,k}=o[d],n=w.length,W=mean(w),K=mean(k),sw=n>1?sd(w)/Math.sqrt(n):null,sk=n>1?sd(k)/Math.sqrt(n):null;
+    let v='few';if(n>=20){const wb=Math.abs(W)>=1.5&&Math.abs(W)>2*sw,kb=Math.abs(K)>=.1&&Math.abs(K)>2*sk;const same=K*Math.sign(W),E=KS*Math.abs(W);   /* scale: แม้ขอบบนของช่วงเชื่อมั่นก็ยังต่ำกว่า Kappa ที่ควรเปลี่ยนถ้าน้ำหนักจริง */
+      v=wb?(same-1.96*sk>E?'proc':same>1.96*sk?'real':same+1.96*sk<E?'scale':'unclear'):kb?'proc':'ok'}
+    return{d,n,W,K,sw,sk,v}});
+}
+let KX='dev';
+$('ks').onchange=e=>{const v=num(e.target.value);if(v>0&&v<=1){KS=v;kappa(pick(S.from,S.to))}else e.target.value=KS};
+function kappa(A){
+  const all=ROWS.filter(r=>r.t>=S.from&&r.t<=S.to&&(!S.shift||r.shift===S.shift)),V=versus(all),D=sel(),T=V.filter(v=>D.includes(v.d));
+  $('kwSub').textContent=`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''} · มีค่า Kappa ${f(vals(A,'kappa').length,0)} จาก ${f(A.length,0)} batch`;
+  $('kwTable').innerHTML=`<table><thead><tr><th>Digester</th><th>Kappa เฉลี่ย</th><th>SD</th><th>EA (ton/batch)</th><th>EA ต่อไม้ (%)</th><th>H-factor</th><th>น้ำหนักต่างจากหม้ออื่น</th><th>Kappa ต่างจากหม้ออื่น${KH?'<br>(ปรับ H-factor แล้ว)':''}</th><th>Kappa ที่ควรต่าง<br>ถ้าน้ำหนักจริง</th><th style="text-align:left">สัญญาณ</th></tr></thead><tbody>${T.map(t=>{const q=A.filter(r=>r.dig===t.d),k=vals(q,'kappa');return`<tr><td>${icon(t.d)}D${t.d}</td><td>${f(mean(k),2)}</td><td>${f(sd(k),2)}</td><td>${f(mean(vals(q,'ea')),2)}</td><td>${f(mean(vals(q,'eap')),1)}</td><td>${f(mean(vals(q,'h')),0)}</td><td>${t.n?`${sg(t.W)}% <span style="color:var(--ink-3)">±${f(1.96*t.sw,1)}</span>`:'–'}</td><td>${t.n?`${sg(t.K,2)} <span style="color:var(--ink-3)">±${f(1.96*t.sk,2)}</span>`:'–'}</td><td>${t.n?sg(t.W*KS,2):'–'}</td><td style="text-align:left">${tag(t.v)}</td></tr>`}).join('')}</tbody></table>`;
+  quad(T.filter(t=>t.n>1));
+  seg('kwX',[['dev','เบี่ยงเบนน้ำหนัก (%)'],['bdt','Bdt/batch'],['gt','GT/batch'],['eap','EA ต่อไม้ (%)']].filter(x=>x[0]!=='eap'||COOKOK),KX,k=>{KX=k;kappa(pick(S.from,S.to))});
+  kwXY(A);
+  /* รายเดือน */
+  const M=[...group(ROWS.filter(r=>!S.shift||r.shift===S.shift),r=>{const d=new Date(r.t);return d.getUTCFullYear()*12+d.getUTCMonth()})].slice(-12).map(([m,g])=>[m,versus(g)]);
+  $('kwLg').innerHTML=['scale','real','proc'].map(v=>`<span><i class="c-${v}"></i>${VD[v][1]}: ${VD[v][2]}</span>`).join('');
+  $('kwMonths').innerHTML=`<table class="kwm"><thead><tr><th>Digester</th>${M.map(([m])=>`<th>${MTH[m%12]}</th>`).join('')}</tr></thead><tbody>${DIGS.map((d,i)=>`<tr><th>${icon(d)}D${d}</th>${M.map(([,v])=>{const t=v[i];return t.n<20?'<td>–</td>':`<td class="${['scale','real','proc'].includes(t.v)?'c-'+t.v:''}">${sg(t.W)}%<small${['scale','real','proc'].includes(t.v)?' style="color:inherit"':''}>κ ${sg(t.K,2)}</small></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+  $('kwNote').textContent=`เกณฑ์สัญญาณ: พิจารณาเมื่อน้ำหนักต่างจากหม้ออื่นอย่างน้อย 1.5% แล้วเทียบ Kappa ที่ต่างจริง (ช่วงเชื่อมั่น 95%) กับที่ควรต่าง · สัญญาณนี้ใช้คัดหม้อที่ควรตรวจก่อน ไม่ใช่หลักฐานว่า scale เสีย เพราะ Kappa ยังขึ้นกับการกระจายน้ำยา ชนิดไม้ และเครื่องวัด Kappa online ต้องยืนยันด้วย Zero/Span และ calibration`+(COOKOK?` · EA และ H-factor มาจาก Cooking Log · ปรับ Kappa ${sg(KH*100,2)} ต่อ H-factor 100 จาก regression ภายในวันเดียวกันของข้อมูลทั้งหมดในชีต`:CKWAIT?' · กำลังโหลด EA และ H-factor จาก Cooking Log…':' · ครั้งนี้ดึง Cooking Log ไม่ได้ จึงไม่มี EA, H-factor และยังไม่ได้ปรับ Kappa');
+}
+function axes(W,H,xd,yd,xl,yl,xf,yf){const pl=46,pr=10,pt=24,pb=40,X=v=>pl+(v-xd[0])/(xd[1]-xd[0])*(W-pl-pr),Y=v=>pt+(yd[1]-v)/(yd[1]-yd[0])*(H-pt-pb);let g='';
+  ticks(yd[0],yd[1],5).forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${yf(v)}</text>`);
+  ticks(xd[0],xd[1],Math.max(5,Math.floor(W/90))).forEach(v=>g+=`<text x="${X(v)}" y="${H-pb+16}" text-anchor="middle">${xf(v)}</text>`);
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle">${xl}</text><text x="${pl}" y="${pt-10}" text-anchor="start">${yl}</text>`;return{X,Y,g,pl,pr,pt,pb}}
+function quad(T){
+  const el=$('kwQuad');if(!T.length){el.innerHTML='<p class="note">ไม่มีข้อมูล Kappa ในช่วงนี้</p>';return}
+  const W=Math.max(240,el.clientWidth),H=330,mx=Math.max(3,...T.map(t=>Math.abs(t.W)+1.96*t.sw))*1.12,my=Math.max(.4,...T.map(t=>Math.abs(t.K)+1.96*t.sk))*1.15;
+  const a=axes(W,H,[-mx,mx],[-my,my],'น้ำหนักต่างจากหม้ออื่น (%)','Kappa ต่างจากหม้ออื่น',v=>sg(v,v%1?1:0),v=>sg(v,1)),{X,Y}=a;
+  /* พื้นแรเงา = น้ำหนักกับ Kappa ไปคนละทาง, เส้นประ = Kappa ที่ควรต่างถ้าน้ำหนักจริง */
+  let g=`<rect x="${X(-mx)}" y="${Y(my)}" width="${X(0)-X(-mx)}" height="${Y(0)-Y(my)}" fill="var(--hi1)" opacity=".16"/><rect x="${X(0)}" y="${Y(0)}" width="${X(mx)-X(0)}" height="${Y(-my)-Y(0)}" fill="var(--hi1)" opacity=".16"/>`+a.g+`<line x1="${X(0)}" x2="${X(0)}" y1="${Y(my)}" y2="${Y(-my)}" stroke="var(--limit)"/><line x1="${X(-mx)}" x2="${X(mx)}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--limit)"/>`;
+  const ex=Math.min(mx,my/KS);g+=`<line x1="${X(-ex)}" x2="${X(ex)}" y1="${Y(-ex*KS)}" y2="${Y(ex*KS)}" stroke="var(--limit)" stroke-dasharray="5 4"/>`;
+  g+=`<text x="${X(mx)-6}" y="${Y(my)+26}" text-anchor="end">หนักและ Kappa สูง</text><text x="${X(-mx)+6}" y="${Y(-my)-8}">เบาและ Kappa ต่ำ</text><text x="${X(-mx)+6}" y="${Y(my)+26}">เบาแต่ Kappa สูง</text><text x="${X(mx)-6}" y="${Y(-my)-8}" text-anchor="end">หนักแต่ Kappa ต่ำ</text>`;
+  T.forEach(t=>{const x=X(t.W),y=Y(t.K),c=`var(--d${t.d})`;g+=`<g stroke="${c}" stroke-width="1.5"><line x1="${X(t.W-1.96*t.sw)}" x2="${X(t.W+1.96*t.sw)}" y1="${y}" y2="${y}"/><line x1="${x}" x2="${x}" y1="${Y(t.K-1.96*t.sk)}" y2="${Y(t.K+1.96*t.sk)}"/></g><path d="${MARK[t.d](x,y,7)}" fill="${c}" stroke="var(--surface)" stroke-width="2"/><text x="${x+11}" y="${y-9}" style="fill:var(--ink);font-weight:600;font-size:13px">D${t.d}</text><circle data-d="${t.d}" cx="${x}" cy="${y}" r="18" fill="transparent"/>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="น้ำหนักและ Kappa ของแต่ละหม้อเทียบหม้ออื่น">${g}</svg>`;
+  el.querySelectorAll('circle').forEach(c=>{const t=T.find(q=>q.d==c.dataset.d);c.onpointermove=e=>showTip(e,`<b>${icon(t.d)}D${t.d} · ${t.n} batch</b><br>น้ำหนัก ${sg(t.W)}% · Kappa ${sg(t.K,2)}<br>${VD[t.v][1]}${VD[t.v][2]?'<br>'+VD[t.v][2]:''}`);c.onpointerleave=hideTip});
+}
+function kwXY(A){
+  const el=$('kwXY'),R=A.filter(r=>r.kappa!=null&&r[KX]!=null),n=R.length,L={dev:['เบี่ยงเบนจาก Weight Standard (%)',1],bdt:['Bdt/batch',1],gt:['GT/batch',0],eap:['EA ต่อไม้แห้ง (%)',1]}[KX];
+  if(n<3){$('kwFit').textContent='';el.innerHTML='<p class="note">ข้อมูล Kappa ในช่วงนี้ยังน้อยเกินไป</p>';return}
+  const rng=(k)=>{const v=vals(R,k).sort((a,b)=>a-b),c=Math.floor(n*.002),lo=v[c],hi=v[n-1-c],p=(hi-lo)*.05||1;return[lo-p,hi+p]},xd=rng(KX),yd=rng('kappa');
+  const xs=vals(R,KX),mx=mean(xs),my=mean(vals(R,'kappa'));let sxy=0,sxx=0,syy=0;R.forEach(r=>{const a=r[KX]-mx,b=r.kappa-my;sxy+=a*b;sxx+=a*a;syy+=b*b});const b=sxx?sxy/sxx:0,cr=sxx&&syy?sxy/Math.sqrt(sxx*syy):0,tt=Math.abs(cr)*Math.sqrt((n-2)/(1-cr*cr));
+  $('kwFit').textContent=`r = ${sg(cr,2)} (n = ${f(n,0)}) · ${n<30?'ข้อมูลยังน้อยเกินกว่าจะสรุป':tt<2?'ไม่พบความสัมพันธ์ที่ชัดเจน':Math.abs(cr)<.3?'มีความสัมพันธ์แต่อ่อนมาก':'มีความสัมพันธ์'} · จุดดำ = ค่าเฉลี่ยของแต่ละช่วง`;
+  const W=Math.max(240,el.clientWidth),H=330,a=axes(W,H,xd,yd,L[0],'Kappa',v=>f(v,v%1?1:0),v=>f(v,v%1?1:0)),{X,Y}=a,cl=(v,d)=>Math.max(d[0],Math.min(d[1],v)),z=n/W>2?1.8:n/W>.9?2.6:3.6;
+  const px=R.map(r=>+X(cl(r[KX],xd)).toFixed(1)),py=R.map(r=>+Y(cl(r.kappa,yd)).toFixed(1));let g=a.g;
+  DIGS.forEach(d=>{let p='';R.forEach((r,i)=>{if(r.dig===d)p+=MARK[d](px[i],py[i],z)});if(p)g+=`<path d="${p}" fill="var(--d${d})" fill-opacity="${z<3?.45:.7}"/>`});
+  g+=`<line x1="${X(xd[0])}" x2="${X(xd[1])}" y1="${Y(cl(my+b*(xd[0]-mx),yd))}" y2="${Y(cl(my+b*(xd[1]-mx),yd))}" stroke="var(--ink)" stroke-width="2"/>`;
+  if(n>=60){const o=R.slice().sort((p,q)=>p[KX]-q[KX]),m=8;for(let i=0;i<m;i++){const q=o.slice(Math.floor(i*n/m),Math.floor((i+1)*n/m));g+=`<circle cx="${X(mean(vals(q,KX)))}" cy="${Y(mean(vals(q,'kappa')))}" r="4.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="1.5"/>`}}
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Kappa เทียบ ${esc(L[0])} ราย batch">${g}<circle r="${z+4}" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/><rect x="${a.pl}" y="0" width="${W-a.pl-a.pr}" height="${H-a.pb}" fill="transparent"/></svg>`;
+  const s=el.firstChild,hit=s.lastChild,ring=hit.previousSibling,off=()=>{ring.setAttribute('visibility','hidden');hideTip()};hit.onpointerleave=off;
+  hit.onpointermove=e=>{const q=s.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top;let j=-1,m=900;for(let i=0;i<n;i++){const d=(px[i]-x)**2+(py[i]-y)**2;if(d<m){m=d;j=i}}if(j<0)return off();const r=R[j];ring.setAttribute('cx',px[j]);ring.setAttribute('cy',py[j]);ring.setAttribute('visibility','visible');
+    showTip(e,`<b>${icon(r.dig)}D${r.dig} · ${dayY(r.t)}</b><br>Cooking No. ${esc(r.no)} · ACC. ${r.acc??'–'}<br>Kappa ${f(r.kappa,2)}<br>${f(r.gt,0)} GT · ${f(r.bdt,2)} Bdt (${sg(r.dev)}%)<br>EA ${f(r.ea,2)} ton (${f(r.eap,1)}% ต่อไม้) · H-factor ${f(r.h,0)}`)};
+}
 function sdTables(A){
   const D=sel();$('sdSub').textContent=`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''}${S.shift?' · Shift '+S.shift:''} · SD ต่ำ = น้ำหนักแต่ละ batch สม่ำเสมอกว่า`;
   [['sdGt','gt',1,0],['sdBdt','bdt',2,2]].forEach(([id,k,n,m])=>{
@@ -395,9 +479,9 @@ function batches(A){
     const out=(v,o,d)=>v==null?'–':o?`<span class="bad">${f(v,d)}</span>`:f(v,d);
     return`<tr><td>${dayY(r.t)}</td><td>${esc(r.no)}</td><td>${r.acc??'–'}</td><td>${esc(r.shift)}</td><td>D${r.dig}</td><td>${f(r.gt,0)}</td><td>${f(r.bdt,2)}</td><td>${f(r.std,2)}${r.est?'*':''}</td><td>${r.dev==null?'–':sg(r.dev)+'%'}</td><td style="text-align:left">${l?`<span class="tag"><i style="background:var(--${l[0]})"></i>${l[1]}</span>`:'–'}</td><td>${out(r.dis,r.dis<=ZERO[0]||r.dis>=ZERO[1],1)}</td><td>${out(r.dpl,r.dpl<SPAN[0]||r.dpl>SPAN[1],0)}</td><td>${f(r.kappa,2)}</td></tr>`}).join('')+'</tbody></table>':'<p class="note">ไม่มี batch ตามเงื่อนไขนี้</p>';
 }
-$('csv').onclick=()=>{const H=['date','cooking_no','batch_acc','shift','digester','chip_gt','chip_bdt','standard_bdt','standard_estimated','deviation_pct','after_discharge_ton','after_dpl_ton','dryness_pct','bulk_density','packing_factor','kappa'];
+$('csv').onclick=()=>{const H=['date','cooking_no','batch_acc','shift','digester','chip_gt','chip_bdt','standard_bdt','standard_estimated','deviation_pct','after_discharge_ton','after_dpl_ton','dryness_pct','bulk_density','packing_factor','kappa','ea_ton','ea_on_wood_pct','h_factor'];
   const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const b=SHOWN.map(r=>[iso(r.t),r.no,r.acc,r.shift,r.dig,r.gt,r.bdt,r.std,r.est?1:0,r.dev==null?'':+r.dev.toFixed(3),r.dis,r.dpl,r.dry,r.bd,r.pf,r.kappa].map(q).join(','));
+  const b=SHOWN.map(r=>[iso(r.t),r.no,r.acc,r.shift,r.dig,r.gt,r.bdt,r.std,r.est?1:0,r.dev==null?'':+r.dev.toFixed(3),r.dis,r.dpl,r.dry,r.bd,r.pf,r.kappa,r.ea,r.eap==null?'':+r.eap.toFixed(2),r.h].map(q).join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[H.join(','),...b].join('\n')],{type:'text/csv'}));a.download=`weight-scale_${iso(S.from)}_${iso(S.to)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 let rz,w0=innerWidth;addEventListener('resize',()=>{if(innerWidth===w0)return;w0=innerWidth;clearTimeout(rz);rz=setTimeout(render,150)});
 load();
