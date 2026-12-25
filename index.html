@@ -92,6 +92,7 @@
     background:none; border:none; font-size:12.8px; font-weight:600; color:var(--ink-2);
     padding:9px 10px; border-radius:8px; cursor:pointer; transition:background .12s,color .12s;
   }
+  a.nav-item{text-decoration:none;}
   .nav-item:hover{background:var(--surface-2); color:var(--ink);}
   .nav-item.active{background:var(--accent-soft); color:var(--accent-ink);}
   /* section header — always-static label above its always-visible .nav-children, no toggle */
@@ -1359,6 +1360,7 @@
         <div class="nav-children">
           <button class="nav-item" data-page="yield"><span class="nav-label" data-i18n-nav="navYield">Yield</span></button>
           <button class="nav-item" data-page="yield-weightscale"><span class="nav-label" data-i18n-nav="navYieldWeightScale">Weight scale digester</span></button>
+          <a class="nav-item" href="weight-scale.html"><span class="nav-label" data-i18n-nav="navWeightAnalysis">Weight scale analysis</span></a>
         </div>
       </div>
       <div class="nav-group" data-group="process-area">
@@ -6540,7 +6542,7 @@ const PAGE_META = {
 
 const I18N = {
   th:{
-    navProduction:'Production', navProductionPm1:'Pulp mill 1', navProductionPm2:'Pulp mill 2', navProductionPm12:'Pulp mill 1+2', navYield:'Yield', navYieldWeightScale:'Weight scale digester', navCostSensitivity:'Sensitivity', navOptTuning:'OPT Tuning', navHFactorTuning:'Set point H Factor', navOptConsistStpipe:'Control Consist St. pipe', navOptFixEaCharge:'Res. Acc (Fix Ton EA)', navDataAnalysis:'Data for analysis',
+    navProduction:'Production', navProductionPm1:'Pulp mill 1', navProductionPm2:'Pulp mill 2', navProductionPm12:'Pulp mill 1+2', navYield:'Yield', navYieldWeightScale:'Weight scale digester', navWeightAnalysis:'Weight scale analysis', navCostSensitivity:'Sensitivity', navOptTuning:'OPT Tuning', navHFactorTuning:'Set point H Factor', navOptConsistStpipe:'Control Consist St. pipe', navOptFixEaCharge:'Res. Acc (Fix Ton EA)', navDataAnalysis:'Data for analysis',
     navProcessArea:'Process area', navProcessRawMaterial:'Raw material', navProcessCooking:'Cooking', navProcessBrownStock:'Brown stock', navProcessBleaching:'Bleaching', navProcessDailyData:'Daily data',
     searchPlaceholder:'ค้นหา KPI (Search metrics)',
     lastDataAt:'ข้อมูลล่าสุด ณ', noDataYet:'ยังไม่เชื่อมต่อแหล่งข้อมูล',
@@ -6556,7 +6558,7 @@ const I18N = {
     avg7Label:'ค่าเฉลี่ย 7 วันย้อนหลัง (Adt/day)', daysUnit:'วัน',
   },
   en:{
-    navProduction:'Production', navProductionPm1:'Pulp mill 1', navProductionPm2:'Pulp mill 2', navProductionPm12:'Pulp mill 1+2', navYield:'Yield', navYieldWeightScale:'Weight scale digester', navCostSensitivity:'Sensitivity', navOptTuning:'OPT Tuning', navHFactorTuning:'Set point H Factor', navOptConsistStpipe:'Control Consist St. pipe', navOptFixEaCharge:'Res. Acc (Fix Ton EA)', navDataAnalysis:'Data for analysis',
+    navProduction:'Production', navProductionPm1:'Pulp mill 1', navProductionPm2:'Pulp mill 2', navProductionPm12:'Pulp mill 1+2', navYield:'Yield', navYieldWeightScale:'Weight scale digester', navWeightAnalysis:'Weight scale analysis', navCostSensitivity:'Sensitivity', navOptTuning:'OPT Tuning', navHFactorTuning:'Set point H Factor', navOptConsistStpipe:'Control Consist St. pipe', navOptFixEaCharge:'Res. Acc (Fix Ton EA)', navDataAnalysis:'Data for analysis',
     navProcessArea:'Process area', navProcessRawMaterial:'Raw material', navProcessCooking:'Cooking', navProcessBrownStock:'Brown stock', navProcessBleaching:'Bleaching', navProcessDailyData:'Daily data',
     searchPlaceholder:'Search metrics',
     lastDataAt:'Latest data as of', noDataYet:'No data source connected yet',

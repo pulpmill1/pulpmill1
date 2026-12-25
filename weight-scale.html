@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weight Scale Digester Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+  --bg:#F2F5F6;--surface:#FFFFFF;--surface-2:#EAF0F1;--border:#DBE3E5;--ink:#122226;--ink-2:#51636A;--ink-3:#66777D;
+  --accent:#0E7C86;--accent-ink:#075A62;--accent-soft:#E1F0F1;--grid:#E6ECED;--limit:#4A4A4A;
+  --lo2:#1F5FB0;--lo1:#8DB6E6;--mid:#DDE3E5;--hi1:#F3B083;--hi2:#C2500F;--d1:#257de0;--d2:#f47230;--d3:#00b894;--d4:#f2a600;--d5:#ee7fac;--on-strong:#FFFFFF;--on-soft:#122226;--warn:#A33B06;
+  --band1:rgba(14,124,134,.13);--band2:rgba(14,124,134,.06);--shadow:0 1px 2px rgba(18,34,38,.06)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#0D1416;--surface:#141C1F;--surface-2:#1A2326;--border:#293438;--ink:#E8EEF0;--ink-2:#A7B5B9;--ink-3:#8D9CA1;
+  --accent:#3BCBD6;--accent-ink:#8CE3EA;--accent-soft:rgba(59,203,214,.14);--grid:#263134;--limit:#B4BABD;
+  --lo2:#5C9DEB;--lo1:#2F5684;--mid:#37444A;--hi1:#7E4522;--hi2:#EE8145;--d1:#338ced;--d2:#e76624;--d3:#00a888;--d4:#d28e05;--d5:#e24d8b;--on-strong:#0D1416;--on-soft:#E8EEF0;--warn:#F2A071;
+  --band1:rgba(59,203,214,.16);--band2:rgba(59,203,214,.07);--shadow:none}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Anuphan","Noto Sans Thai",system-ui,sans-serif}
+main{max-width:1440px;margin:0 auto;padding:24px 24px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 24px}
+h1{font-size:25px;line-height:1.3;font-weight:600;margin:0}
+h2{font-size:16px;line-height:1.4;font-weight:600;margin:0}
+.sub{color:var(--ink-2);font-size:13px;margin:2px 0 0}
+.note{color:var(--ink-3);font-size:12.5px;margin:10px 0 0}
+a{color:var(--accent-ink)}
+button,select,input{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;min-height:36px}
+button{cursor:pointer}button:hover{background:var(--surface-2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filters{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--bg);padding:12px 0;margin-top:8px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.seg button{border:0;border-radius:0;background:none}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.filters label{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.kpi{padding:14px 16px;border-left:1px solid var(--border);margin-left:-1px;border-top:1px solid var(--border);margin-top:-1px}
+.kpi .l{color:var(--ink-2);font-size:13px}.kpi .v{font-size:26px;font-weight:600;line-height:1.35;white-space:nowrap}
+.kpi .v small{font-size:13px;font-weight:400;color:var(--ink-2);margin-left:4px}.kpi .d{font-size:12.5px;color:var(--ink-3)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;grid-column:span 12;min-width:0}
+.s7{grid-column:span 7}.s5{grid-column:span 5}
+.find ul{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px 28px}
+.find b{display:block;font-weight:600}.find li{color:var(--ink-2)}.find li b{color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}.seg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.sdg>div{min-width:0}.sdg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.sdg .sb{width:32%;min-width:90px}.sdg .sb i{display:block;height:14px;border-radius:0 4px 4px 0}.sdg tr.all td{font-weight:600;border-bottom:0}
+.kwm td{text-align:center;min-width:64px;line-height:1.35}.kwm th{text-align:center}.kwm th:first-child{text-align:left}.kwm small{display:block;color:var(--ink-2);font-size:12px}.vd{white-space:nowrap}.vd i{display:inline-block;font-style:normal;width:18px;height:18px;line-height:18px;border-radius:9px;text-align:center;font-size:12px;font-weight:600;margin-right:6px}.v-scale i,.c-scale{background:var(--hi1);color:var(--on-soft)}.v-real i,.c-real{background:var(--lo1);color:var(--on-soft)}.v-proc i,.c-proc{background:var(--mid);color:var(--on-soft)}.v-unclear i{background:none;box-shadow:inset 0 0 0 1.5px var(--ink-3);color:var(--ink-2)}.v-ok i,.v-few i{background:var(--surface-2);color:var(--ink-2)}
+h3.ch{font-size:14px;font-weight:600;margin:14px 0 2px}details{margin-top:12px}summary{cursor:pointer;color:var(--accent-ink);font-size:13px;padding:6px 0}#pivot{max-height:420px;overflow:auto}#pivot th{position:sticky;top:0;background:var(--surface)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 4px;color:var(--ink-2);font-size:12.5px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:0;border-top:2px solid;border-radius:0;vertical-align:4px;width:16px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink-3);font-size:11.5px;font-family:inherit}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th{font-weight:500;color:var(--ink-2);text-align:right;padding:6px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.dig td{padding:9px 10px}.dig .bar{width:34%;min-width:170px}.dig .dv{width:26%;min-width:130px}
+.stack{display:flex;gap:2px;height:16px}.stack i{display:block;min-width:1px}.stack i:first-child{border-radius:4px 0 0 4px}.stack i:last-child{border-radius:0 4px 4px 0}
+.div{position:relative;height:16px}.div::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--limit)}
+.div i{position:absolute;top:0;bottom:0}
+.lnk{border:0;background:none;padding:0 4px;min-height:28px;font-weight:600;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.heat td{padding:0;border:1px solid var(--surface);border-width:1px;height:34px;text-align:center;min-width:52px}
+.heat th{text-align:center;padding:6px 4px}.heat th:first-child{text-align:left}
+.multi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 18px;margin-top:10px}
+.multi.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.multi h3{font-size:13px;font-weight:600;margin:0}.multi p{margin:0 0 4px;font-size:12.5px;color:var(--ink-2)}
+.bad{color:var(--warn);font-weight:600}
+h2.gap{margin-top:22px;font-size:14px}
+.tag{white-space:nowrap}.tag i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bar-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.batch{max-height:460px;overflow:auto;margin-top:10px}.batch th{position:sticky;top:0;background:var(--surface)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:8px 10px;font-size:12.5px;line-height:1.6;max-width:260px}
+#tip b{font-weight:600}
+#msg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;margin-top:16px;text-align:center;color:var(--ink-2)}
+#warn{margin:0 0 12px;padding:10px 14px;border-radius:8px;border:1px solid var(--hi2);background:var(--surface)}
+@media (max-width:1000px){.sdg{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,1fr)}.s7,.s5{grid-column:span 12}.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.sdg .sb{display:none}.sdg th,.sdg td{padding:6px 5px}main{padding:16px 12px 32px}.kpis{grid-template-columns:repeat(2,1fr)}.filters{position:static}.multi,.multi.three{grid-template-columns:1fr}.card{padding:14px 12px}h1{font-size:21px}.kpi .v{font-size:22px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><a href="./" style="font-size:13px">← Dashboard หลัก</a><h1>Weight Scale Digester</h1><p class="sub" id="asof">กำลังโหลดข้อมูล…</p></div>
+    <div><button type="button" id="reload">โหลดข้อมูลใหม่</button>
+    <a href="https://docs.google.com/spreadsheets/d/1S1RChdnPKbrBhoYwqCAA1Yt0Hx4f7xYflMhKc5qKIJE/edit#gid=2136548938" target="_blank" rel="noopener" style="margin-left:10px;font-size:13px">เปิดชีต Weight</a></div>
+  </header>
+  <div class="filters" id="filters" hidden>
+    <div class="seg" id="preset" role="group" aria-label="ช่วงเวลา"></div>
+    <label>ตั้งแต่ <input type="date" id="from"></label><label>ถึง <input type="date" id="to"></label>
+    <div class="seg" id="dig" role="group" aria-label="Digester"></div>
+    <label>Shift <select id="shift"><option value="">ทั้งหมด</option><option>M</option><option>N</option></select></label>
+  </div>
+  <div id="warn" role="alert" hidden></div>
+  <div id="msg" role="status">กำลังดึงข้อมูลจาก Google Sheet…</div>
+  <div id="app" hidden>
+    <section class="kpis" id="kpis" aria-label="ตัวชี้วัดหลัก"></section>
+    <div class="grid">
+      <section class="card"><h2>น้ำหนักไม้สับต่อ batch ราย Digester</h2><p class="sub" id="trendSub"></p>
+        <div class="opts"><div class="seg" id="type" role="group" aria-label="ชนิดกราฟ"></div><div class="seg" id="res" role="group" aria-label="ความละเอียด"></div><div class="seg" id="split" role="group" aria-label="รูปแบบเส้น"></div></div>
+        <div class="legend" id="lgTrend"></div>
+        <h3 class="ch">GT/batch</h3><div id="trendGt"></div>
+        <h3 class="ch">Bdt/batch</h3><div id="trendBdt"></div>
+        <details id="pv"><summary>ดูค่าในกราฟเป็นตาราง</summary><div id="pivot" tabindex="0"></div></details></section>
+      <section class="card"><h2>ค่า SD ของน้ำหนักไม้สับราย Digester</h2><p class="sub" id="sdSub"></p>
+        <div class="sdg"><div><h3 class="ch">GT/batch</h3><div class="scroll" id="sdGt"></div></div><div><h3 class="ch">Bdt/batch</h3><div class="scroll" id="sdBdt"></div></div></div>
+        <p class="note">SD แบบ sample (n − 1) เท่ากับ STDEV ในชีต · CV = SD ÷ ค่าเฉลี่ย · แถว "รวม" คิดจากทุก batch ของหม้อที่เลือก จึงรวมความต่างระหว่างหม้อด้วย</p></section>
+      <section class="card"><h2>Kappa กับ Weight: ตรวจน้ำหนักไม้สับด้วย Kappa</h2>
+        <p class="sub">เติม EA (WL) เป็น ton/batch เท่ากันทุกหม้อ ถ้าไม้หนักจริง EA ต่อไม้จะลดลงและ Kappa ควรสูงขึ้น ถ้าน้ำหนักต่างจากหม้ออื่นแต่ Kappa ไม่ต่างตาม ควรตรวจ Weight scale</p>
+        <p class="sub" id="kwSub"></p>
+        <label style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;margin-top:8px">ถ้าไม้หนักขึ้นจริง 1% คาดว่า Kappa เพิ่ม <input type="number" id="ks" value="0.04" min="0.01" max="1" step="0.01" style="width:80px"></label>
+        <div class="scroll" id="kwTable" style="margin-top:10px"></div>
+        <div class="sdg"><div><h3 class="ch">เทียบกับหม้ออื่นในวันเดียวกัน</h3><p class="sub">1 จุด = 1 หม้อ · เส้นกากบาท = ช่วงเชื่อมั่น 95% · เส้นประ = Kappa ที่ควรต่างถ้าน้ำหนักจริง</p><div id="kwQuad"></div></div>
+        <div><h3 class="ch">ราย batch</h3><div class="opts" style="margin:4px 0"><div class="seg" id="kwX" role="group" aria-label="แกนนอน"></div></div><p class="sub" id="kwFit"></p><div id="kwXY"></div></div></div>
+        <h3 class="ch">สัญญาณรายเดือน</h3><p class="sub">น้ำหนัก (%) และ Kappa ที่ต่างจากหม้ออื่นในวันเดียวกัน ไม่ขึ้นกับตัวกรองช่วงเวลา</p><div class="legend" id="kwLg"></div><div class="scroll" id="kwMonths"></div>
+        <p class="note" id="kwNote"></p></section>
+      <section class="card find"><h2>ประเด็นที่ควรดูในช่วงที่เลือก</h2><ul id="find"></ul></section>
+      <section class="card s7"><h2>เปรียบเทียบราย Digester</h2><p class="sub">ค่าเบี่ยงเบนเฉลี่ยจาก Weight Standard และสัดส่วน batch ตามระดับ alarm · กดชื่อหม้อเพื่อเลือกหรือยกเลิก</p>
+        <div class="legend" id="lgAlarm"></div><div class="scroll" id="digs"></div></section>
+      <section class="card s5"><h2>การกระจายของค่าเบี่ยงเบน</h2><p class="sub" id="histSub"></p><div id="hist"></div></section>
+      <section class="card"><h2>Bias ราย Digester ในแต่ละเดือน (%)</h2><p class="sub">ค่าเบี่ยงเบนเฉลี่ยจาก Weight Standard ของทุกเดือนในชีต ไม่ขึ้นกับตัวกรองช่วงเวลา · ส้ม = หนักกว่า standard, น้ำเงิน = เบากว่า</p><div class="scroll" id="heat" style="margin-top:10px"></div></section>
+      <section class="card"><h2>สุขภาพของ Weight scale: Zero และ Span</h2><p class="sub">ทุกหม้อใช้แกนตั้งเดียวกัน จุดที่เกินแกนแสดงไว้ที่ขอบ · จุด = ราย batch · เส้น = ค่าเฉลี่ยรายวัน · เส้นประ = เกณฑ์ · นับ "ต่อเนื่อง" เมื่อหลุดเกณฑ์ตั้งแต่ 3 batch ติดกันในหม้อเดียวกัน</p>
+        <h2 class="gap">Weight after discharge (เกณฑ์ −6 ถึง 6 ton)</h2><div class="multi" id="zero"></div>
+        <h2 class="gap">Weight after DPL 5 m³ (เกณฑ์ 305–335 ton)</h2><div class="multi" id="span"></div></section>
+      <section class="card"><h2>ตัวแปรที่ใช้คำนวณ Weight Standard</h2><p class="sub">Weight Standard (Bdt) = Bulk density × Packing factor × 300 m³ ÷ 1000</p><div class="multi three" id="inputs"></div></section>
+      <section class="card"><div class="bar-top"><div><h2>รายการ batch</h2><p class="sub" id="batchSub"></p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="only" style="min-height:0">เฉพาะ Alarm level 2</label><button type="button" id="csv">ดาวน์โหลด CSV</button></div></div>
+        <div class="batch" id="batch" tabindex="0" aria-label="ตารางราย batch"></div></section>
+    </div>
+    <p class="note" id="foot"></p>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script>
+'use strict';
+/* ข้อมูลสดจาก Google Sheet "Weight scale" แท็บ Weight (gid 2136548938) แถว 1-3 เป็นหัวตาราง วันที่เป็น D/M/YYYY */
+const SHEET='1S1RChdnPKbrBhoYwqCAA1Yt0Hx4f7xYflMhKc5qKIJE', GID=2136548938;
+/* ดึงสองทางพร้อมกันเพราะแต่ละทางขาดคนละแบบ: gviz ให้ทุกแถวแม้ชีตเปิด filter ค้าง แต่ตัดเซลล์ที่พิมพ์เป็นข้อความ
+   (เช่น "-0" ใน Weight after discharge) ออกเป็นค่าว่าง ส่วน export ให้ข้อความครบ แต่อาจได้เฉพาะแถวที่ filter แสดงอยู่ */
+const URLS=[`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&headers=0&gid=${GID}&range=A4:AD`,
+            `https://docs.google.com/spreadsheets/d/${SHEET}/export?format=csv&gid=${GID}`];
+/* EA charge จริง (ton/batch) และ H-factor จริง จาก Cooking Log ในชีต "Data Base Fiberline 1" คอลัมน์ D วันที่, E Cooking No., H Digester, BO EA, BZ H-factor */
+const COOK='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=937055806&tq='+encodeURIComponent('select D,E,H,BO,BZ');
+const C={date:0,no:1,acc:2,shift:3,dig:4,gt:5,dis:11,dpl:12,bdt:13,dry:14,bd:15,pf:16,std:17,kappa:29};
+const L1=3,L2=4.5,ZERO=[-6,6],SPAN=[305,335],VOL=0.3,DAY=864e5,DIGS=[1,2,3,4,5];
+const MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const LV=[['lo2','ต่ำกว่า −4.5%'],['lo1','−4.5 ถึง −3%'],['mid','อยู่ใน ±3%'],['hi1','3 ถึง 4.5%'],['hi2','สูงกว่า 4.5%']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{const t=String(s??'').replace(/,/g,'').trim();if(!t)return null;const n=Number(t);return Number.isFinite(n)?n:null};
+const f=(v,d=1)=>v==null||!Number.isFinite(v)?'–':(Math.abs(v)<.5*10**-d?0:v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const sg=(v,d=1)=>(v!=null&&v>=.5*10**-d?'+':'')+f(v,d);
+const vals=(a,k)=>a.map(r=>r[k]).filter(v=>v!=null);
+const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+const day=t=>{const d=new Date(t);return d.getUTCDate()+' '+MTH[d.getUTCMonth()]};
+const dayY=t=>day(t)+' '+new Date(t).getUTCFullYear();
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const lvl=e=>e<-L2?0:e<-L1?1:e<=L1?2:e<=L2?3:4;
+const group=(a,k)=>{const m=new Map();a.forEach(r=>{const g=k(r);m.has(g)?m.get(g).push(r):m.set(g,[r])});return m};
+
+function parseCSV(t){const R=[];let r=[],s='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){s+='"';i++}else q=false}else s+=c}else if(c==='"')q=true;else if(c===','){r.push(s);s=''}else if(c==='\n'){r.push(s);R.push(r);r=[];s=''}else if(c!=='\r')s+=c}if(s||r.length){r.push(s);R.push(r)}return R}
+let ROWS=[],BADN=0,MISS=0,PART=false;
+/* เติมเซลล์ว่างของ gviz ด้วยค่าจาก export โดยจับคู่วันที่ + Cooking No. */
+function fill(g,x){const key=r=>(r[C.date]||'').trim()+'|'+(r[C.no]||'').trim(),m=new Map(x.map(r=>[key(r),r]));
+  for(const r of g){const e=m.get(key(r));if(e&&r[C.no])for(const c of Object.values(C))if(!r[c]&&e[c])r[c]=e[c]}return g}
+function build(raw){
+  const out=[];let bad=0,maxAcc=0;
+  for(const x of raw){
+    const m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x[C.date]||'');if(!m)continue;
+    let gt=num(x[C.gt]),dig=num(x[C.dig]);if(gt==null||!DIGS.includes(dig))continue;   /* แถวสูตรที่ยังไม่มีการชั่ง */
+    let bdt=num(x[C.bdt]),dis=num(x[C.dis]),dpl=num(x[C.dpl]),std=num(x[C.std]),kappa=num(x[C.kappa]);
+    const bd=num(x[C.bd])||null,pf=num(x[C.pf])||null,dry=num(x[C.dry])||null;
+    /* ค่าที่เป็นไปไม่ได้ทางกายภาพ = บันทึกผิด ไม่นำมาคิด */
+    if(gt<=50||gt>=200){gt=null;bdt=null;bad++}
+    if(dis!=null&&Math.abs(dis)>50){dis=null;bad++}
+    if(dpl!=null&&(dpl<200||dpl>450)){dpl=null;bad++}
+    if(kappa!=null&&(kappa<5||kappa>40)){kappa=null;bad++}
+    if(!bdt)bdt=null;
+    let est=false;if(!std){std=bd&&pf?bd*pf*VOL:null;est=std!=null}
+    const acc=num(x[C.acc]);if(acc>maxAcc)maxAcc=acc;
+    out.push({t:Date.UTC(+m[3],m[2]-1,+m[1]),no:x[C.no],acc,shift:(x[C.shift]||'').trim(),dig,gt,bdt,dis,dpl,dry,bd,pf,std,est,kappa,dev:bdt!=null&&std?(bdt-std)/std*100:null});
+  }
+  out.forEach((r,i)=>r.i=i);out.sort((a,b)=>a.t-b.t||a.i-b.i);
+  group(out,r=>r.t).forEach(g=>g.forEach((r,i)=>r.x=r.t+DAY*(i+.5)/g.length));   /* ตำแหน่งแกนเวลา: กระจายตามลำดับการต้มในวัน เพราะชีตไม่มีเวลา */
+  BADN=bad;MISS=maxAcc&&out.length<maxAcc*.85?maxAcc-out.length:0;return out;
+}
+/* Kappa ที่ควรเปลี่ยนเมื่อไม้จริงเปลี่ยน 1% ที่ EA ton/batch คงที่: ค่าเริ่มต้นจาก regression ภายในวันเดียวกันของปี 2026 (EA ton +1% → Kappa −0.036) */
+let KS=.04,KH=null,COOKOK=false,CKWAIT=false;
+async function getCook(){try{const r=await fetch(COOK+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw 0;return parseCSV(await r.text())}catch(e){return null}}
+function joinCook(rows,ck){
+  COOKOK=!!ck;const m=new Map();(ck||[]).forEach(x=>{const d=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x[0]||'');if(d)m.set(Date.UTC(+d[3],d[2]-1,+d[1])+'|'+num(x[1]),x)});
+  rows.forEach(r=>{const x=m.get(r.t+'|'+num(r.no)),ea=x&&num(x[2])===r.dig?num(x[3]):null,h=x&&num(x[2])===r.dig?num(x[4]):null;
+    r.ea=ea>10&&ea<20?ea:null;r.h=h>300&&h<900?h:null;r.eap=r.ea&&r.bdt?r.ea/r.bdt*100:null});
+  /* ผลของ H-factor ต่อ Kappa: regression ภายในวันเดียวกัน คุมน้ำหนักไว้ */
+  let ww=0,wh=0,hh=0,wk=0,hk=0,n=0;group(rows.filter(r=>r.kappa!=null&&r.h!=null&&r.dev!=null&&Math.abs(r.dev)<12),r=>r.t).forEach(g=>{if(g.length<3)return;const a=mean(vals(g,'dev')),b=mean(vals(g,'h')),c=mean(vals(g,'kappa'));g.forEach(r=>{const w=r.dev-a,h=r.h-b,k=r.kappa-c;ww+=w*w;wh+=w*h;hh+=h*h;wk+=w*k;hk+=h*k;n++})});
+  const det=ww*hh-wh*wh;KH=n>200&&det>0?(hk*ww-wk*wh)/det:0;
+  return rows}
+async function load(){
+  $('reload').disabled=true;let err;
+  try{
+    const cook=getCook(),[g,x]=await Promise.all(URLS.map(async u=>{try{const r=await fetch(u+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const v=parseCSV(await r.text());if(!v.some(c=>/^\s*\d+\/\d+\/\d{4}/.test(c[0])))throw Error('ไม่พบแถวข้อมูล');return v}catch(e){err=e;return null}}));
+    if(!g&&!x)throw err;
+    PART=!g||!x;const best=build(g&&x?fill(g,x):g||x);if(!best.length)throw Error('ไม่พบ batch ที่ชั่งแล้ว');
+    const first=!ROWS.length;ROWS=joinCook(best,null);CKWAIT=true;cook.then(ck=>{if(ROWS!==best)return;CKWAIT=false;joinCook(best,ck);const A=pick(S.from,S.to);kappa(A)});$('msg').hidden=true;$('app').hidden=$('filters').hidden=false;
+    $('warn').hidden=!MISS;if(MISS)$('warn').textContent=`ข้อมูลอาจไม่ครบ: ได้ ${f(ROWS.length,0)} batch แต่เลข Cooking Batch ACC. สูงกว่านี้ ${f(MISS,0)} ตรวจสอบว่าชีตเปิด filter ค้างไว้หรือไม่`;
+    if(first)preset('month');else render();
+  }catch(e){
+    const m='ดึงข้อมูลจาก Google Sheet ไม่สำเร็จ ('+(e&&e.message||e)+') ตรวจสอบอินเทอร์เน็ตและสิทธิ์แชร์ของชีต แล้วกด "โหลดข้อมูลใหม่"';
+    if(ROWS.length){$('warn').hidden=false;$('warn').textContent=m+' · หน้านี้ยังแสดงข้อมูลชุดเดิม'}else{$('msg').hidden=false;$('msg').textContent=m;$('asof').textContent='ยังไม่มีข้อมูล'}
+  }finally{$('reload').disabled=false}
+}
+
+/* ---------- ตัวกรอง ---------- */
+const S={from:0,to:0,preset:'month',digs:[],shift:'',res:'auto',split:1,type:'scatter',facet:0};
+const PRE=[['d1','วันล่าสุด'],['d7','7 วัน'],['month','เดือนล่าสุด'],['d90','90 วัน'],['ytd','ปีนี้']];
+function preset(p){const last=ROWS[ROWS.length-1].t,d=new Date(last);S.preset=p;S.to=last;
+  S.from=p==='d1'?last:p==='d7'?last-6*DAY:p==='d90'?last-89*DAY:p==='ytd'?Date.UTC(d.getUTCFullYear(),0,1):Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);
+  S.from=Math.max(S.from,ROWS[0].t);render()}
+/* S.digs ว่าง = ทุกหม้อ */
+const sel=()=>S.digs.length?S.digs:DIGS,isSel=d=>sel().includes(d);
+function toggleDig(d){d=+d;S.digs=!d?[]:S.digs.includes(d)?S.digs.filter(x=>x!==d):[...S.digs,d].sort();if(S.digs.length===5)S.digs=[];render()}
+const pick=(a,b,dig)=>ROWS.filter(r=>r.t>=a&&r.t<=b&&(dig?r.dig===dig:isSel(r.dig))&&(!S.shift||r.shift===S.shift));
+function seg(id,items,cur,fn){$(id).innerHTML=items.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${Array.isArray(cur)?cur.includes(k):k==cur}">${l}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;fn(k);$(id).querySelector(`[data-k="${k}"]`)?.focus()}}
+$('from').onchange=$('to').onchange=()=>{const a=Date.parse($('from').value),b=Date.parse($('to').value);if(!a||!b)return;S.from=Math.min(a,b);S.to=Math.max(a,b);S.preset='';render()};
+$('shift').onchange=e=>{S.shift=e.target.value;render()};
+$('only').onchange=()=>batches(pick(S.from,S.to));
+$('reload').onclick=load;
+
+/* ---------- ชิ้นส่วนกราฟ ---------- */
+const tip=$('tip');
+function showTip(e,h){tip.innerHTML=h;tip.hidden=false;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'}
+const hideTip=()=>{tip.hidden=true};addEventListener('scroll',hideTip,true);
+function ticks(a,b,n){const raw=(b-a)/n,p=10**Math.floor(Math.log10(raw)),s=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw);const o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+const path=(pts)=>{let d='',pen=false;pts.forEach(([x,y])=>{if(y==null){pen=false;return}d+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pen=true});return d};
+/* กราฟเส้นตามเวลา: o={pts:[{x,label}],lines:[{k,color,dash}],bands:[[loKey,hiKey,color]],refs:[],dots:[{x,y}],h,dec,tip} */
+function line(el,o){
+  const W=Math.max(200,el.clientWidth),H=o.h,pl=42,pr=8,pt=8,pb=22,P=o.pts;
+  if(!P.length){el.innerHTML='<p class="note">ไม่มีข้อมูลในช่วงนี้</p>';return}
+  let all=[];o.lines.forEach(l=>P.forEach(p=>p[l.k]!=null&&all.push(p[l.k])));(o.bands||[]).forEach(b=>P.forEach(p=>p[b[0]]!=null&&all.push(p[b[0]],p[b[1]])));
+  if(o.refs)all.push(...o.refs);(o.dots||[]).forEach(d=>all.push(d.y));
+  let lo=Math.min(...all.slice(0,2)),hi=lo;for(const v of all){if(v<lo)lo=v;if(v>hi)hi=v}
+  const pad=(hi-lo)*.06||Math.abs(hi)*.02||1;lo-=pad;hi+=pad;if(o.dom)[lo,hi]=o.dom;
+  const x0=P[0].x,x1=P[P.length-1].x,X=v=>x1===x0?(pl+W-pr)/2:pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const SG=[];P.forEach((p,i)=>{if(!i||(o.gap&&p.x-P[i-1].x>o.gap))SG.push([]);SG[SG.length-1].push(p)});   /* ไม่ลากเส้นข้ามช่วงที่ไม่มีข้อมูล */
+  let g='';const TK=ticks(lo,hi,o.ny||4),td=Math.max(o.dec,TK.some(v=>Math.abs(v-Math.round(v))>1e-6)?1:0);TK.forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${f(v,td)}</text>`);
+  const nx=Math.min(P.length,Math.max(2,Math.floor(W/95)));const seen=new Set;
+  for(let i=0;i<nx;i++){const p=P[nx===1?0:Math.round(i*(P.length-1)/(nx-1))];if(seen.has(p.short))continue;seen.add(p.short);const x=X(p.x);g+=`<text x="${x}" y="${H-5}" text-anchor="${P.length===1?'middle':i===0?'start':i===nx-1?'end':'middle'}">${esc(p.short)}</text>`}
+  (o.bands||[]).forEach(b=>SG.forEach(sg=>{const q=sg.filter(p=>p[b[0]]!=null);if(q.length)g+=`<path fill="${b[2]}" d="${path(q.map(p=>[X(p.x),Y(p[b[1]])]))}L${q.slice().reverse().map(p=>X(p.x).toFixed(1)+' '+Y(p[b[0]]).toFixed(1)).join('L')}Z"/>`}));
+  if(o.dots)g+=`<path d="${o.dots.map(d=>`M${X(d.x).toFixed(1)} ${Y(d.y).toFixed(1)}h0`).join('')}" stroke="var(--accent)" stroke-opacity=".28" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  (o.refs||[]).forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--limit)" stroke-dasharray="4 4"/>`);
+  o.lines.forEach(l=>{g+=`<path d="${SG.map(q=>path((o.connect?q.filter(p=>p[l.k]!=null):q).map(p=>[X(p.x),p[l.k]==null?null:Y(p[l.k])]))).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.dash?1.5:o.thin||2}" stroke-linejoin="round" ${l.dash?'stroke-dasharray="5 4"':''}/>`;if(P.length===1&&P[0][l.k]!=null)g+=`<circle cx="${X(P[0].x)}" cy="${Y(P[0][l.k])}" r="4" fill="${l.color}"/>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria)}">${g}<g class="cur" visibility="hidden"><line y1="${pt}" y2="${H-pb}" stroke="var(--ink-3)"/><circle r="4.5" fill="${o.lines[0].color}" stroke="var(--surface)" stroke-width="2"/></g><rect x="${pl}" y="0" width="${W-pl-pr}" height="${H}" fill="transparent"/></svg>`;
+  const s=el.firstChild,cur=s.querySelector('.cur'),hit=s.lastChild;
+  hit.onpointermove=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left;let p=P[0];for(const q of P)if(Math.abs(X(q.x)-mx)<Math.abs(X(p.x)-mx))p=q;
+    cur.setAttribute('visibility','visible');const l=cur.firstChild,c=cur.lastChild,ln=o.lines.find(q=>!q.dash&&p[q.k]!=null),v=ln?p[ln.k]:null;if(ln)c.setAttribute('fill',ln.color);c.setAttribute('r',o.lines.filter(q=>!q.dash&&p[q.k]!=null).length>1?0:4.5);l.setAttribute('x1',X(p.x));l.setAttribute('x2',X(p.x));c.setAttribute('visibility',v==null?'hidden':'inherit');if(v!=null){c.setAttribute('cx',X(p.x));c.setAttribute('cy',Y(v))}showTip(e,o.tip(p))};
+  hit.onpointerleave=()=>{cur.setAttribute('visibility','hidden');hideTip()};
+}
+const daily=(a,k)=>[...group(a.filter(r=>r[k]!=null),r=>r.t)].map(([t,g])=>({x:t,short:day(t),v:mean(vals(g,k)),n:g.length,lo:Math.min(...vals(g,k)),hi:Math.max(...vals(g,k))}));
+
+/* ---------- แสดงผล ---------- */
+function streaks(a,k,[lo,hi]){let run=0,n=0,runs=0,cur=0;const v=a.filter(r=>r[k]!=null);v.forEach(r=>{const o=k==='dis'?(r[k]<=lo||r[k]>=hi):(r[k]<lo||r[k]>hi);if(o){n++;run++;if(run===3)runs++}else run=0});cur=run;return{n,tot:v.length,runs,cur}}
+function stat(a){const d=vals(a,'dev'),n=d.length,c=[0,0,0,0,0];d.forEach(e=>c[lvl(e)]++);return{n:a.length,nd:n,c,gt:mean(vals(a,'gt')),bdt:mean(vals(a,'bdt')),sum:vals(a,'bdt').reduce((s,v)=>s+v,0),dev:mean(d),sd:sd(d),in1:n?c[2]/n*100:null,l2:n?(c[0]+c[4])/n*100:null,kappa:mean(vals(a,'kappa'))}}
+function render(){
+  if(!ROWS.length)return;hideTip();
+  $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(ROWS[ROWS.length-1].t);
+  seg('preset',PRE,S.preset,preset);seg('dig',[[0,'ทุกหม้อ'],...DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`])],S.digs.length?S.digs:[0],toggleDig);
+  const A=pick(S.from,S.to),len=S.to-S.from+DAY,B=pick(S.from-len,S.from-DAY),full=S.from-len>=ROWS[0].t,a=stat(A),b=stat(B);
+  const last=ROWS[ROWS.length-1];$('asof').textContent=`ข้อมูลล่าสุด ${dayY(last.t)} · Cooking Batch ACC. ${last.acc??'–'} · Digester ${last.dig}`;
+  const cmp=(x,y,d,u)=>full&&B.length&&x!=null&&y!=null?`${sg(x-y,d)}${u} จากช่วงก่อนหน้า`:'ไม่มีช่วงก่อนหน้าให้เทียบ';
+  $('kpis').innerHTML=[
+    ['Batch ที่ชั่งแล้ว',f(a.n,0),'batch',`รวมไม้สับ ${f(a.sum,0)} Bdt`],
+    ['น้ำหนักไม้สับเฉลี่ย',f(a.gt,1),'GT/batch',cmp(a.gt,b.gt,1,' GT')],
+    ['น้ำหนักแห้งเฉลี่ย',f(a.bdt,2),'Bdt/batch',cmp(a.bdt,b.bdt,2,' Bdt')],
+    ['เบี่ยงเบนจาก Standard',sg(a.dev,2),'%',cmp(a.dev,b.dev,2,' จุด')],
+    ['อยู่ในเกณฑ์ ±3%',f(a.in1,0),'%',cmp(a.in1,b.in1,0,' จุด')],
+    ['Alarm level 2 (เกิน ±4.5%)',f(a.l2,0),'%',cmp(a.l2,b.l2,0,' จุด')]
+  ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="d">${k[3]}</div></div>`).join('');
+  findings(A,a);trend();sdTables(A);kappa(A);digesters();hist(A,a);heat();scale();inputs(A);batches(A);
+  $('foot').textContent=`ที่มา: Google Sheet "Weight scale" แท็บ Weight ดึงสดทุกครั้งที่เปิดหน้า · ค่าที่เป็นไปไม่ได้ทางกายภาพถูกตัดออกจากการคำนวณ ${BADN} ค่า (GT ≤ 50 หรือ ≥ 200, after discharge เกิน ±50 ton, after DPL นอก 200–450 ton, Kappa นอก 5–40) · batch ที่ชีตยังไม่คำนวณ Weight Standard ใช้ Bulk density × Packing factor × 0.3 แทน และมีเครื่องหมาย * ในตาราง`+(PART?' · ครั้งนี้ดึงข้อมูลได้ทางเดียว บางเซลล์หรือบางแถวอาจขาด กด "โหลดข้อมูลใหม่" เพื่อลองอีกครั้ง':'');
+}
+function findings(A,a){
+  const out=[],D=sel().map(d=>({d,...stat(pick(S.from,S.to,d))})).filter(x=>x.nd>=10);
+  if(D.length>1){const hi=D.reduce((p,q)=>q.dev>p.dev?q:p),lo=D.reduce((p,q)=>q.dev<p.dev?q:p),se=Math.hypot(hi.sd/Math.sqrt(hi.nd),lo.sd/Math.sqrt(lo.nd)),gap=hi.dev-lo.dev;
+    out.push(gap>2*se&&gap>=1?[`D${hi.d} กับ D${lo.d} อ่านต่างกัน ${f(gap)}%`,`D${hi.d} เฉลี่ย ${sg(hi.dev)}% และ D${lo.d} เฉลี่ย ${sg(lo.dev)}% เทียบ standard เดียวกัน ความต่างนี้เกินความแปรปรวนปกติ จึงควรแยกให้ออกว่ามาจาก scale หรือการบรรจุไม้จริง`]:['หม้อที่เลือกอ่านใกล้เคียงกัน',`ต่างกันสูงสุด ${f(gap)}% ยังไม่เกินความแปรปรวนปกติ`])}
+  if(a.nd>=30)out.push([a.sd>L1?`เกณฑ์ ±3% แคบกว่าความแปรปรวนจริง (1σ = ${f(a.sd)}%)`:`ความแปรปรวน 1σ = ${f(a.sd)}%`,`batch ที่อยู่ในเกณฑ์ ±3% มี ${f(a.in1,0)}% และเกิน ±4.5% มี ${f(a.l2,0)}% (ต่ำ ${f(a.c[0]/a.nd*100,0)}%, สูง ${f(a.c[4]/a.nd*100,0)}%)`]);
+  [['dis',ZERO,'Zero','after discharge'],['dpl',SPAN,'Span','after DPL 5 m³']].forEach(([k,r,n,l])=>{
+    const s=sel().map(d=>({d,...streaks(pick(S.from,S.to,d),k,r)})),tot=s.reduce((p,q)=>p+q.n,0),all=s.reduce((p,q)=>p+q.tot,0),w=s.reduce((p,q)=>q.runs>p.runs||(q.runs===p.runs&&q.n>p.n)?q:p),now=s.filter(x=>x.cur>=3);
+    if(!all)return;
+    out.push([tot?(w.runs?`${n}: D${w.d} หลุดเกณฑ์ต่อเนื่อง ${w.runs} ครั้ง`:`${n}: หลุดเกณฑ์เป็นครั้งคราว ไม่ต่อเนื่อง`):`${n}: ทุก batch อยู่ในเกณฑ์`,`${l} นอกเกณฑ์รวม ${f(tot,0)} จาก ${f(all,0)} batch (${f(tot/all*100)}%)`+(now.length?` · ยังหลุดเกณฑ์อยู่ ณ batch ล่าสุดของช่วง: ${now.map(x=>'D'+x.d).join(', ')}`:'')])});
+  $('find').innerHTML=out.map(o=>`<li><b>${o[0]}</b>${o[1]}</li>`).join('')||'<li>ข้อมูลในช่วงนี้ยังน้อยเกินกว่าจะสรุป</li>';
+}
+/* ---------- Scatter: 1 จุด = 1 batch สีและรูปทรงตาม Digester ---------- */
+const MARK={1:(x,y,a)=>`M${x-a} ${y}a${a} ${a} 0 1 0 ${2*a} 0a${a} ${a} 0 1 0 ${-2*a} 0Z`,2:(x,y,a)=>`M${x-a*.9} ${y-a*.9}h${1.8*a}v${1.8*a}h${-1.8*a}Z`,3:(x,y,a)=>`M${x} ${y-1.2*a}L${x+1.15*a} ${y+.85*a}H${x-1.15*a}Z`,
+  4:(x,y,a)=>`M${x} ${y-1.3*a}L${x+1.3*a} ${y}L${x} ${y+1.3*a}L${x-1.3*a} ${y}Z`,5:(x,y,a)=>`M${x} ${y+1.2*a}L${x+1.15*a} ${y-.85*a}H${x-1.15*a}Z`};
+const icon=d=>`<svg width="14" height="14" viewBox="0 0 14 14" style="display:inline-block;width:14px;vertical-align:-2px;margin-right:5px"><path d="${MARK[d](7,7,5)}" fill="var(--d${d})"/></svg>`;
+const STD={gt:r=>r.std&&r.dry?r.std/r.dry*100:null,bdt:r=>r.std};
+function scatter(el,o){
+  const R=o.rows,k=o.k,W=Math.max(200,el.clientWidth),H=o.h,pl=42,pr=8,pt=8,pb=22;
+  if(!R.length){el.innerHTML='<p class="note">ไม่มีข้อมูลในช่วงนี้</p>';return}
+  const [lo,hi]=o.dom,x0=S.from,x1=S.to+DAY,X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),n1=v=>+v.toFixed(1);
+  const TK=ticks(lo,hi,o.ny),td=TK.some(v=>v%1)?1:0;let g='';
+  TK.forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${f(v,td)}</text>`);
+  const nd=Math.round((x1-x0)/DAY),st=Math.max(1,Math.ceil(nd/Math.max(2,Math.floor((W-pl)/75))));
+  for(let i=0;i<nd;i+=st)g+=`<text x="${X(x0+(i+.5)*DAY)}" y="${H-5}" text-anchor="middle">${day(x0+i*DAY)}</text>`;
+  /* แถบเกณฑ์: Weight Standard คงที่ในแต่ละวัน จึงวาดเป็นขั้นรายวัน */
+  let b1='',b2='',sl='';group(R,r=>r.t).forEach((q,t)=>{const s=mean(q.map(STD[k]).filter(v=>v!=null));if(s==null)return;const a=n1(X(t)),b=n1(X(t+DAY)),box=(e)=>`M${a} ${n1(Y(s*(1+e)))}H${b}V${n1(Y(s*(1-e)))}H${a}Z`;b1+=box(.03);b2+=box(.045);sl+=`M${a} ${n1(Y(s))}H${b}`});
+  g+=`<path d="${b2}" fill="var(--band2)"/><path d="${b1}" fill="var(--band1)"/>`;
+  const a=o.size,xs=R.map(r=>n1(X(r.x))),ys=R.map(r=>n1(Y(Math.max(lo,Math.min(hi,r[k])))));
+  DIGS.forEach(d=>{let p='';R.forEach((r,i)=>{if(r.dig===d)p+=MARK[d](xs[i],ys[i],a)});if(p)g+=`<path d="${p}" fill="var(--d${d})" fill-opacity="${a<3?.65:.85}" stroke="var(--surface)" stroke-width="${a<3?0:1}"/>`});
+  g+=`<path d="${sl}" stroke="var(--limit)" stroke-width="1.5" fill="none"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria)}">${g}<circle r="${a+4}" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/><rect x="${pl}" y="0" width="${W-pl-pr}" height="${H}" fill="transparent"/></svg>`;
+  const s=el.firstChild,hit=s.lastChild,ring=hit.previousSibling;
+  const off=()=>{ring.setAttribute('visibility','hidden');hideTip()};
+  hit.onpointerleave=off;
+  hit.onpointermove=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let j=-1,m=900;for(let i=0;i<xs.length;i++){const q=(xs[i]-mx)**2+(ys[i]-my)**2;if(q<m){m=q;j=i}}
+    if(j<0)return off();const r=R[j];ring.setAttribute('cx',xs[j]);ring.setAttribute('cy',ys[j]);ring.setAttribute('visibility','visible');
+    showTip(e,`<b>${icon(r.dig)}D${r.dig} · ${dayY(r.t)}</b><br>Cooking No. ${esc(r.no)} · ACC. ${r.acc??'–'} · Shift ${esc(r.shift)}<br>${f(r.gt,0)} GT · ${f(r.bdt,2)} Bdt<br>Standard ${f(STD.gt(r),1)} GT · ${f(r.std,2)} Bdt<br>เบี่ยงเบน ${sg(r.dev)}%`)};
+}
+function drawScatter(){
+  const Q=pick(S.from,S.to),D=sel(),fc=S.facet&&D.length>1;
+  seg('split',[[0,'รวมกราฟเดียว'],[1,'แยกกราฟราย Digester']],S.facet,k=>{S.facet=+k;trend()});
+  $('trendSub').textContent=`${D.length===5?'ทุกหม้อ':D.map(d=>'D'+d).join(', ')} · ${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''} · 1 จุด = 1 batch เรียงตามลำดับการต้มในแต่ละวัน${Q.length>1000?' · จุดที่เกินแกนแสดงไว้ที่ขอบ':''}`;
+  $('lgTrend').innerHTML=D.map(d=>`<span>${icon(d)}D${d}</span>`).join('')+'<span><i class="ln" style="border-color:var(--limit)"></i>Weight Standard</span><span><i style="background:var(--band1)"></i>±3%</span><span><i style="background:var(--band2);border:1px solid var(--border)"></i>±4.5%</span>';
+  [['trendGt','gt','GT'],['trendBdt','bdt','Bdt']].forEach(([id,k,u])=>{
+    const R=Q.filter(r=>r[k]!=null),v=vals(R,k).concat(R.map(STD[k]).filter(x=>x!=null).flatMap(x=>[x*.95,x*1.05]));
+    v.sort((a,b)=>a-b);const cut=R.length>1000?Math.floor(v.length*.0007):0;   /* ข้อมูลมาก: ไม่ให้จุดโดดไม่กี่จุดกดแกน จุดที่เกินแสดงที่ขอบ */
+    let lo=v[cut]??0,hi=v[v.length-1-cut]??1;const pd=(hi-lo)*.05;lo-=pd;hi+=pd;
+    const el=$(id),z=n=>{const q=n/Math.max(200,el.clientWidth);return q>2?1.8:q>.9?2.6:q>.6?3.2:4};
+    if(!fc){scatter(el,{rows:R,k,dom:[lo,hi],h:320,ny:5,size:z(R.length),aria:`Scatter ${u}/batch`});return}
+    el.innerHTML='<div class="multi">'+D.map(d=>`<div><h3>${icon(d)}D${d}</h3><p>เฉลี่ย ${f(mean(vals(R.filter(r=>r.dig===d),k)),k==='gt'?1:2)} · SD ${f(sd(vals(R.filter(r=>r.dig===d),k)),2)} ${u}</p><div></div></div>`).join('')+'</div>';
+    const m=el.firstChild;if(D.length<5&&innerWidth>1000)m.style.gridTemplateColumns=`repeat(${D.length},minmax(0,1fr))`;
+    D.forEach((d,i)=>{const q=R.filter(r=>r.dig===d);scatter(m.children[i].lastChild,{rows:q,k,dom:[lo,hi],h:220,ny:4,size:q.length>300?2:3,aria:`Scatter ${u}/batch D${d}`})});
+  });
+}
+const RES=[['batch','ราย batch'],['day','รายวัน'],['week','รายสัปดาห์'],['month','รายเดือน']];
+function trend(){
+  hideTip();seg('type',[['scatter','Scatter'],['line','เส้น']],S.type,k=>{S.type=k;trend()});
+  $('res').hidden=S.type==='scatter';$('pv').hidden=S.type==='scatter';
+  if(S.type==='scatter')return drawScatter();
+  const Q=pick(S.from,S.to).filter(r=>r.gt!=null),days=(S.to-S.from)/DAY+1,res=S.res==='auto'?(days<=3?'batch':days<=120?'day':'week'):S.res,by=res==='batch',D=sel(),sp=S.split&&D.length>1;
+  seg('res',RES,res,k=>{S.res=k;trend()});seg('split',[[1,'แยกราย Digester'],[0,'เฉลี่ยรวม']],S.split,k=>{S.split=+k;trend()});
+  $('trendSub').textContent=`${D.length===5?'ทุกหม้อ':D.map(d=>'D'+d).join(', ')} · ${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''} · ${by?'ค่าราย batch ตามลำดับการต้ม':'ค่าเฉลี่ย'+RES.find(x=>x[0]===res)[1]+(res==='week'?' (เริ่มวันจันทร์)':'')}`;
+  const start=t=>{const d=new Date(t);return res==='week'?t-(d.getUTCDay()+6)%7*DAY:res==='month'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1):t};
+  const name=t=>res==='month'?MTH[new Date(t).getUTCMonth()]+' '+new Date(t).getUTCFullYear():(res==='week'?'สัปดาห์ ':'')+dayY(t);
+  const G=by?Q.map((r,i)=>[i,day(r.t)+' #'+r.no,[r]]):[...group(Q,r=>start(r.t))].map(([t,g])=>[t,res==='month'?MTH[new Date(t).getUTCMonth()]:day(t),g]);
+  const color=d=>`var(--d${d})`,solo=!S.split||D.length>1?'var(--accent)':color(D[0]);
+  $('lgTrend').innerHTML=(sp?D.map(d=>`<span><i class="ln" style="border-color:${color(d)}"></i>D${d}</span>`).join(''):`<span><i class="ln" style="border-color:${solo}"></i>${D.length===1?'D'+D[0]:'เฉลี่ยหม้อที่เลือก'}</span>`)+'<span><i class="ln" style="border-color:var(--limit);border-top-style:dashed"></i>Weight Standard</span><span><i style="background:var(--band1)"></i>±3%</span><span><i style="background:var(--band2);border:1px solid var(--border)"></i>±4.5%</span>';
+  [['trendGt','gt','GT',1],['trendBdt','bdt','Bdt',2]].forEach(([id,k,u,dec])=>{
+    const P=G.map(([x,short,g])=>{const s=mean(g.map(STD[k]).filter(v=>v!=null)),p={x,short,g,v:mean(vals(g,k)),s};if(s!=null)Object.assign(p,{a1:s*.97,b1:s*1.03,a2:s*.955,b2:s*1.045});if(sp)D.forEach(d=>p['d'+d]=mean(vals(g.filter(r=>r.dig===d),k)));return p});
+    line($(id),{h:sp?270:230,dec:0,ny:5,pts:P,connect:by,thin:by&&P.length>400?1.2:2,gap:{batch:0,day:3*DAY,week:14*DAY,month:45*DAY}[res],aria:`${u}/batch`,bands:[['a2','b2','var(--band2)'],['a1','b1','var(--band1)']],
+      lines:[...(sp?D.map(d=>({k:'d'+d,color:color(d)})):[{k:'v',color:solo}]),{k:'s',color:'var(--limit)',dash:1}],
+      tip:p=>{const r=p.g[0],ds=vals(p.g,'dev');return by?`<b>${dayY(r.t)} · Cooking No. ${esc(r.no)} · D${r.dig}</b><br>${f(r[k],dec)} ${u} · standard ${f(p.s,dec)}<br>เบี่ยงเบน ${sg(r.dev)}%`
+        :`<b>${name(p.x)} · ${p.g.length} batch</b>`+(sp?D.map(d=>`<br><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${color(d)}"></i>D${d} ${f(p['d'+d],dec)} ${u}`).join(''):'')+`<br>เฉลี่ย ${f(p.v,dec)} ${u} · standard ${f(p.s,dec)}<br>เบี่ยงเบน ${sg(mean(ds))}%`}});
+  });
+  const table=()=>{if(!$('pv').open)return;const R=G.slice().reverse().slice(0,400);
+    $('pivot').innerHTML=(G.length>400?'<p class="note">แสดง 400 แถวล่าสุด</p>':'')+(by?`<table><thead><tr><th>Batch</th><th>Digester</th><th>GT</th><th>Bdt</th></tr></thead><tbody>${R.map(([,,g])=>`<tr><td>${dayY(g[0].t)} #${esc(g[0].no)}</td><td>D${g[0].dig}</td><td>${f(g[0].gt,0)}</td><td>${f(g[0].bdt,2)}</td></tr>`).join('')}</tbody></table>`
+      :`<table><thead><tr><th>ช่วง</th><th>Batch</th>${['GT','Bdt'].map(u=>D.map(d=>`<th>D${d} ${u}</th>`).join('')+(D.length>1?`<th>เฉลี่ย ${u}</th>`:'')).join('')}</tr></thead><tbody>${R.map(([x,,g])=>`<tr><td>${name(x)}</td><td>${g.length}</td>${[['gt',1],['bdt',2]].map(([k,n])=>D.map(d=>`<td>${f(mean(vals(g.filter(r=>r.dig===d),k)),n)}</td>`).join('')+(D.length>1?`<td><b>${f(mean(vals(g,k)),n)}</b></td>`:'')).join('')}</tr>`).join('')}</tbody></table>`)};
+  $('pv').ontoggle=table;table();
+}
+/* ---------- Kappa กับ Weight ---------- */
+const VD={scale:['!','ควรตรวจ Weight scale','น้ำหนักต่าง แต่ Kappa ไม่ต่างตามที่ควร'],real:['✓','น่าจะเป็นน้ำหนักจริง','Kappa ต่างไปทางเดียวกันและขนาดสอดคล้องกับน้ำหนัก'],proc:['?','ดูปัจจัยอื่น','Kappa ต่างเกินกว่าที่น้ำหนักอธิบายได้'],unclear:['~','น้ำหนักต่าง แต่ยังแยกไม่ได้','ช่วงเชื่อมั่นของ Kappa กว้างเกินไป ให้เลือกช่วงเวลายาวขึ้น'],ok:['·','ไม่พบความต่างชัดเจน',''],few:['–','ข้อมูลยังน้อย','ต้องมีอย่างน้อย 20 batch']};
+const tag=v=>`<span class="vd v-${v}"><i>${VD[v][0]}</i>${VD[v][1]}</span>`;
+/* เทียบแต่ละ batch กับค่าเฉลี่ยของหม้ออื่นในวันเดียวกัน จึงตัดผลของชนิดไม้ ความชื้น และการปรับ EA รายวันออก */
+function versus(rows){
+  const o={};DIGS.forEach(d=>o[d]={w:[],k:[]});
+  group(rows.filter(r=>r.kappa!=null&&r.dev!=null&&Math.abs(r.dev)<15),r=>r.t).forEach(g=>{
+    const hv=vals(g,'h'),h0=mean(hv),adj=r=>r.kappa-(r.h!=null&&h0!=null&&KH?KH*(r.h-h0):0);
+    DIGS.forEach(d=>{const a=g.filter(r=>r.dig===d),b=g.filter(r=>r.dig!==d);if(!a.length||b.length<3)return;const w=mean(vals(b,'dev')),k=mean(b.map(adj));a.forEach(r=>{o[d].w.push(r.dev-w);o[d].k.push(adj(r)-k)})})});
+  return DIGS.map(d=>{const {w,k}=o[d],n=w.length,W=mean(w),K=mean(k),sw=n>1?sd(w)/Math.sqrt(n):null,sk=n>1?sd(k)/Math.sqrt(n):null;
+    let v='few';if(n>=20){const wb=Math.abs(W)>=1.5&&Math.abs(W)>2*sw,kb=Math.abs(K)>=.1&&Math.abs(K)>2*sk;const same=K*Math.sign(W),E=KS*Math.abs(W);   /* scale: แม้ขอบบนของช่วงเชื่อมั่นก็ยังต่ำกว่า Kappa ที่ควรเปลี่ยนถ้าน้ำหนักจริง */
+      v=wb?(same-1.96*sk>E?'proc':same>1.96*sk?'real':same+1.96*sk<E?'scale':'unclear'):kb?'proc':'ok'}
+    return{d,n,W,K,sw,sk,v}});
+}
+let KX='dev';
+$('ks').onchange=e=>{const v=num(e.target.value);if(v>0&&v<=1){KS=v;kappa(pick(S.from,S.to))}else e.target.value=KS};
+function kappa(A){
+  const all=ROWS.filter(r=>r.t>=S.from&&r.t<=S.to&&(!S.shift||r.shift===S.shift)),V=versus(all),D=sel(),T=V.filter(v=>D.includes(v.d));
+  $('kwSub').textContent=`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''} · มีค่า Kappa ${f(vals(A,'kappa').length,0)} จาก ${f(A.length,0)} batch`;
+  $('kwTable').innerHTML=`<table><thead><tr><th>Digester</th><th>Kappa เฉลี่ย</th><th>SD</th><th>EA (ton/batch)</th><th>EA ต่อไม้ (%)</th><th>H-factor</th><th>น้ำหนักต่างจากหม้ออื่น</th><th>Kappa ต่างจากหม้ออื่น${KH?'<br>(ปรับ H-factor แล้ว)':''}</th><th>Kappa ที่ควรต่าง<br>ถ้าน้ำหนักจริง</th><th style="text-align:left">สัญญาณ</th></tr></thead><tbody>${T.map(t=>{const q=A.filter(r=>r.dig===t.d),k=vals(q,'kappa');return`<tr><td>${icon(t.d)}D${t.d}</td><td>${f(mean(k),2)}</td><td>${f(sd(k),2)}</td><td>${f(mean(vals(q,'ea')),2)}</td><td>${f(mean(vals(q,'eap')),1)}</td><td>${f(mean(vals(q,'h')),0)}</td><td>${t.n?`${sg(t.W)}% <span style="color:var(--ink-3)">±${f(1.96*t.sw,1)}</span>`:'–'}</td><td>${t.n?`${sg(t.K,2)} <span style="color:var(--ink-3)">±${f(1.96*t.sk,2)}</span>`:'–'}</td><td>${t.n?sg(t.W*KS,2):'–'}</td><td style="text-align:left">${tag(t.v)}</td></tr>`}).join('')}</tbody></table>`;
+  quad(T.filter(t=>t.n>1));
+  seg('kwX',[['dev','เบี่ยงเบนน้ำหนัก (%)'],['bdt','Bdt/batch'],['gt','GT/batch'],['eap','EA ต่อไม้ (%)']].filter(x=>x[0]!=='eap'||COOKOK),KX,k=>{KX=k;kappa(pick(S.from,S.to))});
+  kwXY(A);
+  /* รายเดือน */
+  const M=[...group(ROWS.filter(r=>!S.shift||r.shift===S.shift),r=>{const d=new Date(r.t);return d.getUTCFullYear()*12+d.getUTCMonth()})].slice(-12).map(([m,g])=>[m,versus(g)]);
+  $('kwLg').innerHTML=['scale','real','proc'].map(v=>`<span><i class="c-${v}"></i>${VD[v][1]}: ${VD[v][2]}</span>`).join('');
+  $('kwMonths').innerHTML=`<table class="kwm"><thead><tr><th>Digester</th>${M.map(([m])=>`<th>${MTH[m%12]}</th>`).join('')}</tr></thead><tbody>${DIGS.map((d,i)=>`<tr><th>${icon(d)}D${d}</th>${M.map(([,v])=>{const t=v[i];return t.n<20?'<td>–</td>':`<td class="${['scale','real','proc'].includes(t.v)?'c-'+t.v:''}">${sg(t.W)}%<small${['scale','real','proc'].includes(t.v)?' style="color:inherit"':''}>κ ${sg(t.K,2)}</small></td>`}).join('')}</tr>`).join('')}</tbody></table>`;
+  $('kwNote').textContent=`เกณฑ์สัญญาณ: พิจารณาเมื่อน้ำหนักต่างจากหม้ออื่นอย่างน้อย 1.5% แล้วเทียบ Kappa ที่ต่างจริง (ช่วงเชื่อมั่น 95%) กับที่ควรต่าง · สัญญาณนี้ใช้คัดหม้อที่ควรตรวจก่อน ไม่ใช่หลักฐานว่า scale เสีย เพราะ Kappa ยังขึ้นกับการกระจายน้ำยา ชนิดไม้ และเครื่องวัด Kappa online ต้องยืนยันด้วย Zero/Span และ calibration`+(COOKOK?` · EA และ H-factor มาจาก Cooking Log · ปรับ Kappa ${sg(KH*100,2)} ต่อ H-factor 100 จาก regression ภายในวันเดียวกันของข้อมูลทั้งหมดในชีต`:CKWAIT?' · กำลังโหลด EA และ H-factor จาก Cooking Log…':' · ครั้งนี้ดึง Cooking Log ไม่ได้ จึงไม่มี EA, H-factor และยังไม่ได้ปรับ Kappa');
+}
+function axes(W,H,xd,yd,xl,yl,xf,yf){const pl=46,pr=10,pt=24,pb=40,X=v=>pl+(v-xd[0])/(xd[1]-xd[0])*(W-pl-pr),Y=v=>pt+(yd[1]-v)/(yd[1]-yd[0])*(H-pt-pb);let g='';
+  ticks(yd[0],yd[1],5).forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${yf(v)}</text>`);
+  ticks(xd[0],xd[1],Math.max(5,Math.floor(W/90))).forEach(v=>g+=`<text x="${X(v)}" y="${H-pb+16}" text-anchor="middle">${xf(v)}</text>`);
+  g+=`<text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle">${xl}</text><text x="${pl}" y="${pt-10}" text-anchor="start">${yl}</text>`;return{X,Y,g,pl,pr,pt,pb}}
+function quad(T){
+  const el=$('kwQuad');if(!T.length){el.innerHTML='<p class="note">ไม่มีข้อมูล Kappa ในช่วงนี้</p>';return}
+  const W=Math.max(240,el.clientWidth),H=330,mx=Math.max(3,...T.map(t=>Math.abs(t.W)+1.96*t.sw))*1.12,my=Math.max(.4,...T.map(t=>Math.abs(t.K)+1.96*t.sk))*1.15;
+  const a=axes(W,H,[-mx,mx],[-my,my],'น้ำหนักต่างจากหม้ออื่น (%)','Kappa ต่างจากหม้ออื่น',v=>sg(v,v%1?1:0),v=>sg(v,1)),{X,Y}=a;
+  /* พื้นแรเงา = น้ำหนักกับ Kappa ไปคนละทาง, เส้นประ = Kappa ที่ควรต่างถ้าน้ำหนักจริง */
+  let g=`<rect x="${X(-mx)}" y="${Y(my)}" width="${X(0)-X(-mx)}" height="${Y(0)-Y(my)}" fill="var(--hi1)" opacity=".16"/><rect x="${X(0)}" y="${Y(0)}" width="${X(mx)-X(0)}" height="${Y(-my)-Y(0)}" fill="var(--hi1)" opacity=".16"/>`+a.g+`<line x1="${X(0)}" x2="${X(0)}" y1="${Y(my)}" y2="${Y(-my)}" stroke="var(--limit)"/><line x1="${X(-mx)}" x2="${X(mx)}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--limit)"/>`;
+  const ex=Math.min(mx,my/KS);g+=`<line x1="${X(-ex)}" x2="${X(ex)}" y1="${Y(-ex*KS)}" y2="${Y(ex*KS)}" stroke="var(--limit)" stroke-dasharray="5 4"/>`;
+  g+=`<text x="${X(mx)-6}" y="${Y(my)+26}" text-anchor="end">หนักและ Kappa สูง</text><text x="${X(-mx)+6}" y="${Y(-my)-8}">เบาและ Kappa ต่ำ</text><text x="${X(-mx)+6}" y="${Y(my)+26}">เบาแต่ Kappa สูง</text><text x="${X(mx)-6}" y="${Y(-my)-8}" text-anchor="end">หนักแต่ Kappa ต่ำ</text>`;
+  T.forEach(t=>{const x=X(t.W),y=Y(t.K),c=`var(--d${t.d})`;g+=`<g stroke="${c}" stroke-width="1.5"><line x1="${X(t.W-1.96*t.sw)}" x2="${X(t.W+1.96*t.sw)}" y1="${y}" y2="${y}"/><line x1="${x}" x2="${x}" y1="${Y(t.K-1.96*t.sk)}" y2="${Y(t.K+1.96*t.sk)}"/></g><path d="${MARK[t.d](x,y,7)}" fill="${c}" stroke="var(--surface)" stroke-width="2"/><text x="${x+11}" y="${y-9}" style="fill:var(--ink);font-weight:600;font-size:13px">D${t.d}</text><circle data-d="${t.d}" cx="${x}" cy="${y}" r="18" fill="transparent"/>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="น้ำหนักและ Kappa ของแต่ละหม้อเทียบหม้ออื่น">${g}</svg>`;
+  el.querySelectorAll('circle').forEach(c=>{const t=T.find(q=>q.d==c.dataset.d);c.onpointermove=e=>showTip(e,`<b>${icon(t.d)}D${t.d} · ${t.n} batch</b><br>น้ำหนัก ${sg(t.W)}% · Kappa ${sg(t.K,2)}<br>${VD[t.v][1]}${VD[t.v][2]?'<br>'+VD[t.v][2]:''}`);c.onpointerleave=hideTip});
+}
+function kwXY(A){
+  const el=$('kwXY'),R=A.filter(r=>r.kappa!=null&&r[KX]!=null),n=R.length,L={dev:['เบี่ยงเบนจาก Weight Standard (%)',1],bdt:['Bdt/batch',1],gt:['GT/batch',0],eap:['EA ต่อไม้แห้ง (%)',1]}[KX];
+  if(n<3){$('kwFit').textContent='';el.innerHTML='<p class="note">ข้อมูล Kappa ในช่วงนี้ยังน้อยเกินไป</p>';return}
+  const rng=(k)=>{const v=vals(R,k).sort((a,b)=>a-b),c=Math.floor(n*.002),lo=v[c],hi=v[n-1-c],p=(hi-lo)*.05||1;return[lo-p,hi+p]},xd=rng(KX),yd=rng('kappa');
+  const xs=vals(R,KX),mx=mean(xs),my=mean(vals(R,'kappa'));let sxy=0,sxx=0,syy=0;R.forEach(r=>{const a=r[KX]-mx,b=r.kappa-my;sxy+=a*b;sxx+=a*a;syy+=b*b});const b=sxx?sxy/sxx:0,cr=sxx&&syy?sxy/Math.sqrt(sxx*syy):0,tt=Math.abs(cr)*Math.sqrt((n-2)/(1-cr*cr));
+  $('kwFit').textContent=`r = ${sg(cr,2)} (n = ${f(n,0)}) · ${n<30?'ข้อมูลยังน้อยเกินกว่าจะสรุป':tt<2?'ไม่พบความสัมพันธ์ที่ชัดเจน':Math.abs(cr)<.3?'มีความสัมพันธ์แต่อ่อนมาก':'มีความสัมพันธ์'} · จุดดำ = ค่าเฉลี่ยของแต่ละช่วง`;
+  const W=Math.max(240,el.clientWidth),H=330,a=axes(W,H,xd,yd,L[0],'Kappa',v=>f(v,v%1?1:0),v=>f(v,v%1?1:0)),{X,Y}=a,cl=(v,d)=>Math.max(d[0],Math.min(d[1],v)),z=n/W>2?1.8:n/W>.9?2.6:3.6;
+  const px=R.map(r=>+X(cl(r[KX],xd)).toFixed(1)),py=R.map(r=>+Y(cl(r.kappa,yd)).toFixed(1));let g=a.g;
+  DIGS.forEach(d=>{let p='';R.forEach((r,i)=>{if(r.dig===d)p+=MARK[d](px[i],py[i],z)});if(p)g+=`<path d="${p}" fill="var(--d${d})" fill-opacity="${z<3?.45:.7}"/>`});
+  g+=`<line x1="${X(xd[0])}" x2="${X(xd[1])}" y1="${Y(cl(my+b*(xd[0]-mx),yd))}" y2="${Y(cl(my+b*(xd[1]-mx),yd))}" stroke="var(--ink)" stroke-width="2"/>`;
+  if(n>=60){const o=R.slice().sort((p,q)=>p[KX]-q[KX]),m=8;for(let i=0;i<m;i++){const q=o.slice(Math.floor(i*n/m),Math.floor((i+1)*n/m));g+=`<circle cx="${X(mean(vals(q,KX)))}" cy="${Y(mean(vals(q,'kappa')))}" r="4.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="1.5"/>`}}
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Kappa เทียบ ${esc(L[0])} ราย batch">${g}<circle r="${z+4}" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/><rect x="${a.pl}" y="0" width="${W-a.pl-a.pr}" height="${H-a.pb}" fill="transparent"/></svg>`;
+  const s=el.firstChild,hit=s.lastChild,ring=hit.previousSibling,off=()=>{ring.setAttribute('visibility','hidden');hideTip()};hit.onpointerleave=off;
+  hit.onpointermove=e=>{const q=s.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top;let j=-1,m=900;for(let i=0;i<n;i++){const d=(px[i]-x)**2+(py[i]-y)**2;if(d<m){m=d;j=i}}if(j<0)return off();const r=R[j];ring.setAttribute('cx',px[j]);ring.setAttribute('cy',py[j]);ring.setAttribute('visibility','visible');
+    showTip(e,`<b>${icon(r.dig)}D${r.dig} · ${dayY(r.t)}</b><br>Cooking No. ${esc(r.no)} · ACC. ${r.acc??'–'}<br>Kappa ${f(r.kappa,2)}<br>${f(r.gt,0)} GT · ${f(r.bdt,2)} Bdt (${sg(r.dev)}%)<br>EA ${f(r.ea,2)} ton (${f(r.eap,1)}% ต่อไม้) · H-factor ${f(r.h,0)}`)};
+}
+function sdTables(A){
+  const D=sel();$('sdSub').textContent=`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''}${S.shift?' · Shift '+S.shift:''} · SD ต่ำ = น้ำหนักแต่ละ batch สม่ำเสมอกว่า`;
+  [['sdGt','gt',1,0],['sdBdt','bdt',2,2]].forEach(([id,k,n,m])=>{
+    const row=(l,a)=>{const v=vals(a,k),u=mean(v),q=sd(v);return{l,n:v.length,u,q,cv:q!=null&&u?q/u*100:null,lo:v.length?v.reduce((x,y)=>Math.min(x,y)):null,hi:v.length?v.reduce((x,y)=>Math.max(x,y)):null}};
+    const T=D.map(d=>({d,...row(icon(d)+'D'+d,A.filter(r=>r.dig===d))})),mx=Math.max(...T.map(t=>t.q||0))||1;if(D.length>1)T.push(row('รวม',A));
+    $(id).innerHTML=`<table><thead><tr><th>Digester</th><th>Batch</th><th>เฉลี่ย</th><th>SD</th><th class="sb"></th><th>CV</th><th>ต่ำสุด</th><th>สูงสุด</th></tr></thead><tbody>${T.map(t=>`<tr${t.d?'':' class="all"'}><td>${t.l}</td><td>${f(t.n,0)}</td><td>${f(t.u,n)}</td><td><b>${f(t.q,2)}</b></td><td class="sb">${t.d&&t.q?`<i style="width:${t.q/mx*100}%;background:var(--d${t.d})"></i>`:''}</td><td>${f(t.cv,1)}${t.cv==null?'':'%'}</td><td>${f(t.lo,m)}</td><td>${f(t.hi,m)}</td></tr>`).join('')}</tbody></table>`;
+  });
+}
+function digesters(){
+  $('lgAlarm').innerHTML=LV.map(l=>`<span><i style="background:var(--${l[0]})"></i>${l[1]}</span>`).join('');
+  const D=DIGS.map(d=>({d,...stat(pick(S.from,S.to,d))})),mx=Math.max(5,...D.map(x=>Math.abs(x.dev||0)));
+  $('digs').innerHTML=`<table class="dig"><thead><tr><th>Digester</th><th>Batch</th><th>GT เฉลี่ย</th><th>Bdt เฉลี่ย</th><th colspan="2" style="text-align:center">เบี่ยงเบนเฉลี่ย</th><th style="text-align:left">สัดส่วน batch ตามระดับ</th></tr></thead><tbody>`+D.map(x=>{
+    const w=Math.abs(x.dev||0)/mx*50;
+    return `<tr${!isSel(x.d)?' style="opacity:.45"':''}><td><button type="button" class="lnk" data-d="${x.d}" aria-pressed="${S.digs.includes(x.d)}">D${x.d}</button></td><td>${f(x.n,0)}</td><td>${f(x.gt)}</td><td>${f(x.bdt,2)}</td><td>${sg(x.dev)}%</td><td class="dv"><div class="div"><i style="background:var(--${x.dev<0?'lo2':'hi2'});width:${w}%;${x.dev<0?`right:50%;border-radius:4px 0 0 4px`:`left:50%;border-radius:0 4px 4px 0`}"></i></div></td><td class="bar"><div class="stack" data-d="${x.d}">${x.c.map((c,i)=>c?`<i style="background:var(--${LV[i][0]});flex:${c}"></i>`:'').join('')}</div></td></tr>`}).join('')+'</tbody></table>';
+  $('digs').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=b.dataset.d;toggleDig(d);$('digs').querySelector(`button[data-d="${d}"]`).focus()});
+  $('digs').querySelectorAll('.stack').forEach(b=>{const x=D[b.dataset.d-1];b.onpointermove=e=>showTip(e,`<b>D${x.d} · ${f(x.nd,0)} batch</b><br>`+LV.map((l,i)=>`${l[1]}: ${f(x.nd?x.c[i]/x.nd*100:null,0)}% (${x.c[i]})`).join('<br>'));b.onpointerleave=hideTip});
+}
+function hist(A,a){
+  const el=$('hist'),d=vals(A,'dev');$('histSub').textContent=`จำนวน batch ต่อช่วง 1.5% · เฉลี่ย ${sg(a.dev,2)}% · 1σ = ${f(a.sd,1)}%`;
+  if(!d.length){el.innerHTML='<p class="note">ไม่มีข้อมูลในช่วงนี้</p>';return}
+  const st=1.5,lim=15,nb=lim*2/st,c=Array(nb).fill(0);d.forEach(e=>c[Math.max(0,Math.min(nb-1,Math.floor((e+lim)/st+1e-9)))]++);
+  const W=Math.max(260,el.clientWidth),H=250,pl=36,pb=36,pt=20,bw=(W-pl-8)/nb,mx=Math.max(...c),Y=v=>pt+(1-v/mx)*(H-pt-pb),X=e=>pl+(e+lim)/st*bw;let g='';
+  ticks(0,mx,4).filter(Number.isInteger).forEach(v=>g+=`<line x1="${pl}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+  c.forEach((v,i)=>{const e=-lim+i*st+st/2,r=Math.min(4,H-pb-Y(v)),x=pl+i*bw+1,w=bw-2;if(v)g+=`<path d="M${x} ${H-pb}V${Y(v)+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${H-pb}Z" fill="var(--${LV[lvl(e)][0]})"/>`;g+=`<rect class="h" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent"/>`});
+  [-L2,-L1,L1,L2].forEach(v=>g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt-6}" y2="${H-pb}" stroke="var(--limit)" stroke-dasharray="3 3" pointer-events="none"/>`);
+  [-12,-4.5,0,4.5,12].forEach(v=>g+=`<text x="${X(v)}" y="${H-pb+16}" text-anchor="middle">${v?sg(v,v%1?1:0):0}%</text>`);
+  g+=`<text x="${(pl+W)/2}" y="${H-3}" text-anchor="middle">เบี่ยงเบนจาก Weight Standard</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="ฮิสโตแกรมค่าเบี่ยงเบนจาก Weight Standard">${g}</svg>`;
+  el.querySelectorAll('.h').forEach(h=>{const i=+h.dataset.i,lo=-lim+i*st;h.onpointermove=e=>showTip(e,`<b>${i===0?`ต่ำกว่า ${f(lo+st)}%`:i===nb-1?`ตั้งแต่ ${f(lo)}%`:`${f(lo)} ถึง ${f(lo+st)}%`}</b><br>${c[i]} batch (${f(c[i]/d.length*100)}%)`);h.onpointerleave=hideTip});
+}
+function heat(){
+  const R=ROWS.filter(r=>r.dev!=null&&(!S.shift||r.shift===S.shift)),M=[...group(R,r=>{const d=new Date(r.t);return d.getUTCFullYear()*12+d.getUTCMonth()})].slice(-12);
+  const cell=g=>{if(!g.length)return'<td>–</td>';const v=mean(vals(g,'dev')),p=Math.min(1,Math.abs(v)/5),strong=p>.88;return`<td style="background:color-mix(in srgb,var(--${v<0?'lo2':'hi2'}) ${Math.round(p*100)}%,var(--surface-2));color:var(--${strong?'on-strong':'ink'})">${sg(v)}</td>`};
+  const yrs=new Set(M.map(([k])=>Math.floor(k/12))).size>1;
+  $('heat').innerHTML=`<table class="heat"><thead><tr><th>Digester</th>${M.map(([k])=>`<th>${MTH[k%12]}${yrs?' '+String(Math.floor(k/12)).slice(2):''}</th>`).join('')}</tr></thead><tbody>`+
+    DIGS.map(d=>`<tr><th>D${d}</th>${M.map(([,g])=>cell(g.filter(r=>r.dig===d))).join('')}</tr>`).join('')+`<tr><th>ทุกหม้อ</th>${M.map(([,g])=>cell(g)).join('')}</tr></tbody></table>`;
+}
+function scale(){
+  [['zero','dis',ZERO,0],['span','dpl',SPAN,0]].forEach(([id,k,ref,dec])=>{
+    const ds=sel(),v=vals(pick(S.from,S.to),k).sort((a,b)=>a-b),mn=Math.min(ref[0],v[Math.floor(v.length*.005)]??ref[0]),mx=Math.max(ref[1],v[Math.ceil(v.length*.995)-1]??ref[1]),pd=(mx-mn)*.06,dom=[mn-pd,mx+pd];   /* ทุกหม้อใช้แกน Y เดียวกัน */
+    $(id).style.gridTemplateColumns=ds.length<5&&innerWidth>1000?`repeat(${ds.length},minmax(0,1fr))`:'';
+    $(id).innerHTML=ds.map(d=>{const s=streaks(pick(S.from,S.to,d),k,ref);return`<div><h3>D${d}</h3><p>นอกเกณฑ์ ${s.n}/${s.tot} · <span class="${s.runs?'bad':''}">ต่อเนื่อง ${s.runs} ครั้ง</span></p><div class="c"></div></div>`}).join('');
+    ds.forEach((d,i)=>{const a=pick(S.from,S.to,d).filter(r=>r[k]!=null);line($(id).children[i].lastChild,{h:ds.length<3?200:140,dec,ny:3,dom,gap:3*DAY,pts:daily(a,k),dots:a.map(r=>({x:r.t,y:Math.max(dom[0],Math.min(dom[1],r[k]))})),refs:ref,lines:[{k:'v',color:'var(--accent)'}],aria:`${id} D${d}`,tip:p=>`<b>D${d} · ${dayY(p.x)}</b><br>เฉลี่ย ${f(p.v,1)} ton (${p.n} batch)<br>ต่ำสุด ${f(p.lo,1)} · สูงสุด ${f(p.hi,1)} ton`})});
+  });
+}
+function inputs(A){
+  const I=[['dry','Dryness','%',2,1],['bd','Bulk density','bdkg/m³',1,0],['pf','Packing factor','',3,2]];
+  $('inputs').innerHTML=I.map(([k,l,u,d])=>{const v=vals(A,k);return`<div><h3>${l}</h3><p>เฉลี่ย ${f(mean(v),d)} ${u}</p><div></div></div>`}).join('');
+  I.forEach(([k,l,u,d,ax],i)=>line($('inputs').children[i].lastChild,{h:150,dec:ax,ny:3,gap:3*DAY,pts:daily(A,k),lines:[{k:'v',color:'var(--accent)'}],aria:l,tip:p=>`<b>${dayY(p.x)}</b><br>${l} ${f(p.v,d)} ${u}`}));
+}
+let SHOWN=[];
+function batches(A){
+  SHOWN=A.filter(r=>!$('only').checked||(r.dev!=null&&Math.abs(r.dev)>L2)).reverse();const N=300,V=SHOWN.slice(0,N);
+  $('batchSub').textContent=`${f(SHOWN.length,0)} batch เรียงจากล่าสุด`+(SHOWN.length>N?` · ตารางแสดง ${N} รายการแรก ไฟล์ CSV มีครบทุกรายการ`:'');
+  $('batch').innerHTML=V.length?`<table><thead><tr>${['วันที่','Cooking No.','ACC.','Shift','Digester','GT','Bdt','Standard','เบี่ยงเบน','ระดับ','After discharge','After DPL','Kappa'].map(h=>`<th${h==='ระดับ'?' style="text-align:left"':''}>${h}</th>`).join('')}</tr></thead><tbody>`+V.map(r=>{const l=r.dev==null?null:LV[lvl(r.dev)];
+    const out=(v,o,d)=>v==null?'–':o?`<span class="bad">${f(v,d)}</span>`:f(v,d);
+    return`<tr><td>${dayY(r.t)}</td><td>${esc(r.no)}</td><td>${r.acc??'–'}</td><td>${esc(r.shift)}</td><td>D${r.dig}</td><td>${f(r.gt,0)}</td><td>${f(r.bdt,2)}</td><td>${f(r.std,2)}${r.est?'*':''}</td><td>${r.dev==null?'–':sg(r.dev)+'%'}</td><td style="text-align:left">${l?`<span class="tag"><i style="background:var(--${l[0]})"></i>${l[1]}</span>`:'–'}</td><td>${out(r.dis,r.dis<=ZERO[0]||r.dis>=ZERO[1],1)}</td><td>${out(r.dpl,r.dpl<SPAN[0]||r.dpl>SPAN[1],0)}</td><td>${f(r.kappa,2)}</td></tr>`}).join('')+'</tbody></table>':'<p class="note">ไม่มี batch ตามเงื่อนไขนี้</p>';
+}
+$('csv').onclick=()=>{const H=['date','cooking_no','batch_acc','shift','digester','chip_gt','chip_bdt','standard_bdt','standard_estimated','deviation_pct','after_discharge_ton','after_dpl_ton','dryness_pct','bulk_density','packing_factor','kappa','ea_ton','ea_on_wood_pct','h_factor'];
+  const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const b=SHOWN.map(r=>[iso(r.t),r.no,r.acc,r.shift,r.dig,r.gt,r.bdt,r.std,r.est?1:0,r.dev==null?'':+r.dev.toFixed(3),r.dis,r.dpl,r.dry,r.bd,r.pf,r.kappa,r.ea,r.eap==null?'':+r.eap.toFixed(2),r.h].map(q).join(','));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[H.join(','),...b].join('\n')],{type:'text/csv'}));a.download=`weight-scale_${iso(S.from)}_${iso(S.to)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
+let rz,w0=innerWidth;addEventListener('resize',()=>{if(innerWidth===w0)return;w0=innerWidth;clearTimeout(rz);rz=setTimeout(render,150)});
+load();
+</script>
+</body>
+</html>
