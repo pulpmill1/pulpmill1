@@ -118,7 +118,8 @@ h2.gap{margin-top:22px;font-size:14px}
 'use strict';
 /* ข้อมูลสดจาก Google Sheet "Weight scale" แท็บ Weight (gid 2136548938) แถว 1-3 เป็นหัวตาราง วันที่เป็น D/M/YYYY */
 const SHEET='1S1RChdnPKbrBhoYwqCAA1Yt0Hx4f7xYflMhKc5qKIJE', GID=2136548938;
-/* ใช้ gviz เป็นหลัก เพราะ export CSV จะได้เฉพาะแถวที่ไม่ถูก filter ซ่อนไว้ในชีต */
+/* ดึงสองทางพร้อมกันเพราะแต่ละทางขาดคนละแบบ: gviz ให้ทุกแถวแม้ชีตเปิด filter ค้าง แต่ตัดเซลล์ที่พิมพ์เป็นข้อความ
+   (เช่น "-0" ใน Weight after discharge) ออกเป็นค่าว่าง ส่วน export ให้ข้อความครบ แต่อาจได้เฉพาะแถวที่ filter แสดงอยู่ */
 const URLS=[`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&headers=0&gid=${GID}&range=A4:AD`,
             `https://docs.google.com/spreadsheets/d/${SHEET}/export?format=csv&gid=${GID}`];
 const C={date:0,no:1,acc:2,shift:3,dig:4,gt:5,dis:11,dpl:12,bdt:13,dry:14,bd:15,pf:16,std:17,kappa:29};
@@ -140,7 +141,10 @@ const lvl=e=>e<-L2?0:e<-L1?1:e<=L1?2:e<=L2?3:4;
 const group=(a,k)=>{const m=new Map();a.forEach(r=>{const g=k(r);m.has(g)?m.get(g).push(r):m.set(g,[r])});return m};
 
 function parseCSV(t){const R=[];let r=[],s='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){s+='"';i++}else q=false}else s+=c}else if(c==='"')q=true;else if(c===','){r.push(s);s=''}else if(c==='\n'){r.push(s);R.push(r);r=[];s=''}else if(c!=='\r')s+=c}if(s||r.length){r.push(s);R.push(r)}return R}
-let ROWS=[],BADN=0,MISS=0;
+let ROWS=[],BADN=0,MISS=0,PART=false;
+/* เติมเซลล์ว่างของ gviz ด้วยค่าจาก export โดยจับคู่วันที่ + Cooking No. */
+function fill(g,x){const key=r=>(r[C.date]||'').trim()+'|'+(r[C.no]||'').trim(),m=new Map(x.map(r=>[key(r),r]));
+  for(const r of g){const e=m.get(key(r));if(e&&r[C.no])for(const c of Object.values(C))if(!r[c]&&e[c])r[c]=e[c]}return g}
 function build(raw){
   const out=[];let bad=0,maxAcc=0;
   for(const x of raw){
@@ -164,9 +168,9 @@ function build(raw){
 async function load(){
   $('reload').disabled=true;let err;
   try{
-    let best=null;
-    for(const u of URLS){try{const r=await fetch(u+'&_='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const b=build(parseCSV(await r.text()));if(!b.length)throw Error('ไม่พบแถวข้อมูล');best=b;break}catch(e){err=e}}
-    if(!best)throw err;
+    const [g,x]=await Promise.all(URLS.map(async u=>{try{const r=await fetch(u+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const v=parseCSV(await r.text());if(!v.some(c=>/^\s*\d+\/\d+\/\d{4}/.test(c[0])))throw Error('ไม่พบแถวข้อมูล');return v}catch(e){err=e;return null}}));
+    if(!g&&!x)throw err;
+    PART=!g||!x;const best=build(g&&x?fill(g,x):g||x);if(!best.length)throw Error('ไม่พบ batch ที่ชั่งแล้ว');
     const first=!ROWS.length;ROWS=best;$('msg').hidden=true;$('app').hidden=$('filters').hidden=false;
     $('warn').hidden=!MISS;if(MISS)$('warn').textContent=`ข้อมูลอาจไม่ครบ: ได้ ${f(ROWS.length,0)} batch แต่เลข Cooking Batch ACC. สูงกว่านี้ ${f(MISS,0)} ตรวจสอบว่าชีตเปิด filter ค้างไว้หรือไม่`;
     if(first)preset('month');else render();
@@ -239,7 +243,7 @@ function render(){
     ['Alarm level 2 (เกิน ±4.5%)',f(a.l2,0),'%',cmp(a.l2,b.l2,0,' จุด')]
   ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="d">${k[3]}</div></div>`).join('');
   findings(A,a);trend(A);digesters();hist(A,a);heat();scale();inputs(A);batches(A);
-  $('foot').textContent=`ที่มา: Google Sheet "Weight scale" แท็บ Weight ดึงสดทุกครั้งที่เปิดหน้า · ค่าที่เป็นไปไม่ได้ทางกายภาพถูกตัดออกจากการคำนวณ ${BADN} ค่า (GT ≤ 50 หรือ ≥ 200, after discharge เกิน ±50 ton, after DPL นอก 200–450 ton, Kappa นอก 5–40) · batch ที่ชีตยังไม่คำนวณ Weight Standard ใช้ Bulk density × Packing factor × 0.3 แทน และมีเครื่องหมาย * ในตาราง`;
+  $('foot').textContent=`ที่มา: Google Sheet "Weight scale" แท็บ Weight ดึงสดทุกครั้งที่เปิดหน้า · ค่าที่เป็นไปไม่ได้ทางกายภาพถูกตัดออกจากการคำนวณ ${BADN} ค่า (GT ≤ 50 หรือ ≥ 200, after discharge เกิน ±50 ton, after DPL นอก 200–450 ton, Kappa นอก 5–40) · batch ที่ชีตยังไม่คำนวณ Weight Standard ใช้ Bulk density × Packing factor × 0.3 แทน และมีเครื่องหมาย * ในตาราง`+(PART?' · ครั้งนี้ดึงข้อมูลได้ทางเดียว บางเซลล์หรือบางแถวอาจขาด กด "โหลดข้อมูลใหม่" เพื่อลองอีกครั้ง':'');
 }
 function findings(A,a){
   const out=[],D=DIGS.map(d=>({d,...stat(pick(S.from,S.to,d))})).filter(x=>x.nd>=10);
