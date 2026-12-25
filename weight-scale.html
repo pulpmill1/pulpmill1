@@ -45,6 +45,7 @@ button{cursor:pointer}button:hover{background:var(--surface-2)}
 .find ul{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px 28px}
 .find b{display:block;font-weight:600}.find li{color:var(--ink-2)}.find li b{color:var(--ink)}
 .opts{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}.seg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.sdg>div{min-width:0}.sdg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.sdg .sb{width:32%;min-width:90px}.sdg .sb i{display:block;height:14px;border-radius:0 4px 4px 0}.sdg tr.all td{font-weight:600;border-bottom:0}
 h3.ch{font-size:14px;font-weight:600;margin:14px 0 2px}details{margin-top:12px}summary{cursor:pointer;color:var(--accent-ink);font-size:13px;padding:6px 0}#pivot{max-height:420px;overflow:auto}#pivot th{position:sticky;top:0;background:var(--surface)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 4px;color:var(--ink-2);font-size:12.5px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -74,8 +75,8 @@ h2.gap{margin-top:22px;font-size:14px}
 #tip b{font-weight:600}
 #msg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;margin-top:16px;text-align:center;color:var(--ink-2)}
 #warn{margin:0 0 12px;padding:10px 14px;border-radius:8px;border:1px solid var(--hi2);background:var(--surface)}
-@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.s7,.s5{grid-column:span 12}.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){main{padding:16px 12px 32px}.kpis{grid-template-columns:repeat(2,1fr)}.filters{position:static}.multi,.multi.three{grid-template-columns:1fr}.card{padding:14px 12px}h1{font-size:21px}.kpi .v{font-size:22px}}
+@media (max-width:1000px){.sdg{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,1fr)}.s7,.s5{grid-column:span 12}.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.sdg .sb{display:none}.sdg th,.sdg td{padding:6px 5px}main{padding:16px 12px 32px}.kpis{grid-template-columns:repeat(2,1fr)}.filters{position:static}.multi,.multi.three{grid-template-columns:1fr}.card{padding:14px 12px}h1{font-size:21px}.kpi .v{font-size:22px}}
 </style>
 </head>
 <body>
@@ -102,6 +103,9 @@ h2.gap{margin-top:22px;font-size:14px}
         <h3 class="ch">GT/batch</h3><div id="trendGt"></div>
         <h3 class="ch">Bdt/batch</h3><div id="trendBdt"></div>
         <details id="pv"><summary>ดูค่าในกราฟเป็นตาราง</summary><div id="pivot" tabindex="0"></div></details></section>
+      <section class="card"><h2>ค่า SD ของน้ำหนักไม้สับราย Digester</h2><p class="sub" id="sdSub"></p>
+        <div class="sdg"><div><h3 class="ch">GT/batch</h3><div class="scroll" id="sdGt"></div></div><div><h3 class="ch">Bdt/batch</h3><div class="scroll" id="sdBdt"></div></div></div>
+        <p class="note">SD แบบ sample (n − 1) เท่ากับ STDEV ในชีต · CV = SD ÷ ค่าเฉลี่ย · แถว "รวม" คิดจากทุก batch ของหม้อที่เลือก จึงรวมความต่างระหว่างหม้อด้วย</p></section>
       <section class="card find"><h2>ประเด็นที่ควรดูในช่วงที่เลือก</h2><ul id="find"></ul></section>
       <section class="card s7"><h2>เปรียบเทียบราย Digester</h2><p class="sub">ค่าเบี่ยงเบนเฉลี่ยจาก Weight Standard และสัดส่วน batch ตามระดับ alarm · กดชื่อหม้อเพื่อเลือกหรือยกเลิก</p>
         <div class="legend" id="lgAlarm"></div><div class="scroll" id="digs"></div></section>
@@ -251,7 +255,7 @@ function render(){
     ['อยู่ในเกณฑ์ ±3%',f(a.in1,0),'%',cmp(a.in1,b.in1,0,' จุด')],
     ['Alarm level 2 (เกิน ±4.5%)',f(a.l2,0),'%',cmp(a.l2,b.l2,0,' จุด')]
   ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="d">${k[3]}</div></div>`).join('');
-  findings(A,a);trend();digesters();hist(A,a);heat();scale();inputs(A);batches(A);
+  findings(A,a);trend();sdTables(A);digesters();hist(A,a);heat();scale();inputs(A);batches(A);
   $('foot').textContent=`ที่มา: Google Sheet "Weight scale" แท็บ Weight ดึงสดทุกครั้งที่เปิดหน้า · ค่าที่เป็นไปไม่ได้ทางกายภาพถูกตัดออกจากการคำนวณ ${BADN} ค่า (GT ≤ 50 หรือ ≥ 200, after discharge เกิน ±50 ton, after DPL นอก 200–450 ton, Kappa นอก 5–40) · batch ที่ชีตยังไม่คำนวณ Weight Standard ใช้ Bulk density × Packing factor × 0.3 แทน และมีเครื่องหมาย * ในตาราง`+(PART?' · ครั้งนี้ดึงข้อมูลได้ทางเดียว บางเซลล์หรือบางแถวอาจขาด กด "โหลดข้อมูลใหม่" เพื่อลองอีกครั้ง':'');
 }
 function findings(A,a){
@@ -303,7 +307,7 @@ function drawScatter(){
     let lo=v[cut]??0,hi=v[v.length-1-cut]??1;const pd=(hi-lo)*.05;lo-=pd;hi+=pd;
     const el=$(id),z=n=>{const q=n/Math.max(200,el.clientWidth);return q>2?1.8:q>.9?2.6:q>.6?3.2:4};
     if(!fc){scatter(el,{rows:R,k,dom:[lo,hi],h:320,ny:5,size:z(R.length),aria:`Scatter ${u}/batch`});return}
-    el.innerHTML='<div class="multi">'+D.map(d=>`<div><h3>${icon(d)}D${d}</h3><p>เฉลี่ย ${f(mean(vals(R.filter(r=>r.dig===d),k)),k==='gt'?1:2)} ${u}</p><div></div></div>`).join('')+'</div>';
+    el.innerHTML='<div class="multi">'+D.map(d=>`<div><h3>${icon(d)}D${d}</h3><p>เฉลี่ย ${f(mean(vals(R.filter(r=>r.dig===d),k)),k==='gt'?1:2)} · SD ${f(sd(vals(R.filter(r=>r.dig===d),k)),2)} ${u}</p><div></div></div>`).join('')+'</div>';
     const m=el.firstChild;if(D.length<5&&innerWidth>1000)m.style.gridTemplateColumns=`repeat(${D.length},minmax(0,1fr))`;
     D.forEach((d,i)=>{const q=R.filter(r=>r.dig===d);scatter(m.children[i].lastChild,{rows:q,k,dom:[lo,hi],h:220,ny:4,size:q.length>300?2:3,aria:`Scatter ${u}/batch D${d}`})});
   });
@@ -332,6 +336,14 @@ function trend(){
     $('pivot').innerHTML=(G.length>400?'<p class="note">แสดง 400 แถวล่าสุด</p>':'')+(by?`<table><thead><tr><th>Batch</th><th>Digester</th><th>GT</th><th>Bdt</th></tr></thead><tbody>${R.map(([,,g])=>`<tr><td>${dayY(g[0].t)} #${esc(g[0].no)}</td><td>D${g[0].dig}</td><td>${f(g[0].gt,0)}</td><td>${f(g[0].bdt,2)}</td></tr>`).join('')}</tbody></table>`
       :`<table><thead><tr><th>ช่วง</th><th>Batch</th>${['GT','Bdt'].map(u=>D.map(d=>`<th>D${d} ${u}</th>`).join('')+(D.length>1?`<th>เฉลี่ย ${u}</th>`:'')).join('')}</tr></thead><tbody>${R.map(([x,,g])=>`<tr><td>${name(x)}</td><td>${g.length}</td>${[['gt',1],['bdt',2]].map(([k,n])=>D.map(d=>`<td>${f(mean(vals(g.filter(r=>r.dig===d),k)),n)}</td>`).join('')+(D.length>1?`<td><b>${f(mean(vals(g,k)),n)}</b></td>`:'')).join('')}</tr>`).join('')}</tbody></table>`)};
   $('pv').ontoggle=table;table();
+}
+function sdTables(A){
+  const D=sel();$('sdSub').textContent=`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''}${S.shift?' · Shift '+S.shift:''} · SD ต่ำ = น้ำหนักแต่ละ batch สม่ำเสมอกว่า`;
+  [['sdGt','gt',1,0],['sdBdt','bdt',2,2]].forEach(([id,k,n,m])=>{
+    const row=(l,a)=>{const v=vals(a,k),u=mean(v),q=sd(v);return{l,n:v.length,u,q,cv:q!=null&&u?q/u*100:null,lo:v.length?v.reduce((x,y)=>Math.min(x,y)):null,hi:v.length?v.reduce((x,y)=>Math.max(x,y)):null}};
+    const T=D.map(d=>({d,...row(icon(d)+'D'+d,A.filter(r=>r.dig===d))})),mx=Math.max(...T.map(t=>t.q||0))||1;if(D.length>1)T.push(row('รวม',A));
+    $(id).innerHTML=`<table><thead><tr><th>Digester</th><th>Batch</th><th>เฉลี่ย</th><th>SD</th><th class="sb"></th><th>CV</th><th>ต่ำสุด</th><th>สูงสุด</th></tr></thead><tbody>${T.map(t=>`<tr${t.d?'':' class="all"'}><td>${t.l}</td><td>${f(t.n,0)}</td><td>${f(t.u,n)}</td><td><b>${f(t.q,2)}</b></td><td class="sb">${t.d&&t.q?`<i style="width:${t.q/mx*100}%;background:var(--d${t.d})"></i>`:''}</td><td>${f(t.cv,1)}${t.cv==null?'':'%'}</td><td>${f(t.lo,m)}</td><td>${f(t.hi,m)}</td></tr>`).join('')}</tbody></table>`;
+  });
 }
 function digesters(){
   $('lgAlarm').innerHTML=LV.map(l=>`<span><i style="background:var(--${l[0]})"></i>${l[1]}</span>`).join('');
