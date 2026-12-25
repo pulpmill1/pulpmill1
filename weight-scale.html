@@ -97,7 +97,7 @@ h2.gap{margin-top:22px;font-size:14px}
     <section class="kpis" id="kpis" aria-label="ตัวชี้วัดหลัก"></section>
     <div class="grid">
       <section class="card"><h2>น้ำหนักไม้สับต่อ batch ราย Digester</h2><p class="sub" id="trendSub"></p>
-        <div class="opts"><div class="seg" id="res" role="group" aria-label="ความละเอียด"></div><div class="seg" id="split" role="group" aria-label="รูปแบบเส้น"></div></div>
+        <div class="opts"><div class="seg" id="type" role="group" aria-label="ชนิดกราฟ"></div><div class="seg" id="res" role="group" aria-label="ความละเอียด"></div><div class="seg" id="split" role="group" aria-label="รูปแบบเส้น"></div></div>
         <div class="legend" id="lgTrend"></div>
         <h3 class="ch">GT/batch</h3><div id="trendGt"></div>
         <h3 class="ch">Bdt/batch</h3><div id="trendBdt"></div>
@@ -168,6 +168,7 @@ function build(raw){
     out.push({t:Date.UTC(+m[3],m[2]-1,+m[1]),no:x[C.no],acc,shift:(x[C.shift]||'').trim(),dig,gt,bdt,dis,dpl,dry,bd,pf,std,est,kappa,dev:bdt!=null&&std?(bdt-std)/std*100:null});
   }
   out.forEach((r,i)=>r.i=i);out.sort((a,b)=>a.t-b.t||a.i-b.i);
+  group(out,r=>r.t).forEach(g=>g.forEach((r,i)=>r.x=r.t+DAY*(i+.5)/g.length));   /* ตำแหน่งแกนเวลา: กระจายตามลำดับการต้มในวัน เพราะชีตไม่มีเวลา */
   BADN=bad;MISS=maxAcc&&out.length<maxAcc*.85?maxAcc-out.length:0;return out;
 }
 async function load(){
@@ -186,7 +187,7 @@ async function load(){
 }
 
 /* ---------- ตัวกรอง ---------- */
-const S={from:0,to:0,preset:'month',digs:[],shift:'',res:'auto',split:1};
+const S={from:0,to:0,preset:'month',digs:[],shift:'',res:'auto',split:1,type:'scatter',facet:0};
 const PRE=[['d1','วันล่าสุด'],['d7','7 วัน'],['month','เดือนล่าสุด'],['d90','90 วัน'],['ytd','ปีนี้']];
 function preset(p){const last=ROWS[ROWS.length-1].t,d=new Date(last);S.preset=p;S.to=last;
   S.from=p==='d1'?last:p==='d7'?last-6*DAY:p==='d90'?last-89*DAY:p==='ytd'?Date.UTC(d.getUTCFullYear(),0,1):Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);
@@ -264,8 +265,54 @@ function findings(A,a){
     out.push([tot?(w.runs?`${n}: D${w.d} หลุดเกณฑ์ต่อเนื่อง ${w.runs} ครั้ง`:`${n}: หลุดเกณฑ์เป็นครั้งคราว ไม่ต่อเนื่อง`):`${n}: ทุก batch อยู่ในเกณฑ์`,`${l} นอกเกณฑ์รวม ${f(tot,0)} จาก ${f(all,0)} batch (${f(tot/all*100)}%)`+(now.length?` · ยังหลุดเกณฑ์อยู่ ณ batch ล่าสุดของช่วง: ${now.map(x=>'D'+x.d).join(', ')}`:'')])});
   $('find').innerHTML=out.map(o=>`<li><b>${o[0]}</b>${o[1]}</li>`).join('')||'<li>ข้อมูลในช่วงนี้ยังน้อยเกินกว่าจะสรุป</li>';
 }
+/* ---------- Scatter: 1 จุด = 1 batch สีและรูปทรงตาม Digester ---------- */
+const MARK={1:(x,y,a)=>`M${x-a} ${y}a${a} ${a} 0 1 0 ${2*a} 0a${a} ${a} 0 1 0 ${-2*a} 0Z`,2:(x,y,a)=>`M${x-a*.9} ${y-a*.9}h${1.8*a}v${1.8*a}h${-1.8*a}Z`,3:(x,y,a)=>`M${x} ${y-1.2*a}L${x+1.15*a} ${y+.85*a}H${x-1.15*a}Z`,
+  4:(x,y,a)=>`M${x} ${y-1.3*a}L${x+1.3*a} ${y}L${x} ${y+1.3*a}L${x-1.3*a} ${y}Z`,5:(x,y,a)=>`M${x} ${y+1.2*a}L${x+1.15*a} ${y-.85*a}H${x-1.15*a}Z`};
+const icon=d=>`<svg width="14" height="14" viewBox="0 0 14 14" style="display:inline-block;width:14px;vertical-align:-2px;margin-right:5px"><path d="${MARK[d](7,7,5)}" fill="var(--d${d})"/></svg>`;
+const STD={gt:r=>r.std&&r.dry?r.std/r.dry*100:null,bdt:r=>r.std};
+function scatter(el,o){
+  const R=o.rows,k=o.k,W=Math.max(200,el.clientWidth),H=o.h,pl=42,pr=8,pt=8,pb=22;
+  if(!R.length){el.innerHTML='<p class="note">ไม่มีข้อมูลในช่วงนี้</p>';return}
+  const [lo,hi]=o.dom,x0=S.from,x1=S.to+DAY,X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb),n1=v=>+v.toFixed(1);
+  const TK=ticks(lo,hi,o.ny),td=TK.some(v=>v%1)?1:0;let g='';
+  TK.forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${f(v,td)}</text>`);
+  const nd=Math.round((x1-x0)/DAY),st=Math.max(1,Math.ceil(nd/Math.max(2,Math.floor((W-pl)/75))));
+  for(let i=0;i<nd;i+=st)g+=`<text x="${X(x0+(i+.5)*DAY)}" y="${H-5}" text-anchor="middle">${day(x0+i*DAY)}</text>`;
+  /* แถบเกณฑ์: Weight Standard คงที่ในแต่ละวัน จึงวาดเป็นขั้นรายวัน */
+  let b1='',b2='',sl='';group(R,r=>r.t).forEach((q,t)=>{const s=mean(q.map(STD[k]).filter(v=>v!=null));if(s==null)return;const a=n1(X(t)),b=n1(X(t+DAY)),box=(e)=>`M${a} ${n1(Y(s*(1+e)))}H${b}V${n1(Y(s*(1-e)))}H${a}Z`;b1+=box(.03);b2+=box(.045);sl+=`M${a} ${n1(Y(s))}H${b}`});
+  g+=`<path d="${b2}" fill="var(--band2)"/><path d="${b1}" fill="var(--band1)"/>`;
+  const a=o.size,xs=R.map(r=>n1(X(r.x))),ys=R.map(r=>n1(Y(Math.max(lo,Math.min(hi,r[k])))));
+  DIGS.forEach(d=>{let p='';R.forEach((r,i)=>{if(r.dig===d)p+=MARK[d](xs[i],ys[i],a)});if(p)g+=`<path d="${p}" fill="var(--d${d})" fill-opacity="${a<3?.65:.85}" stroke="var(--surface)" stroke-width="${a<3?0:1}"/>`});
+  g+=`<path d="${sl}" stroke="var(--limit)" stroke-width="1.5" fill="none"/>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria)}">${g}<circle r="${a+4}" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/><rect x="${pl}" y="0" width="${W-pl-pr}" height="${H}" fill="transparent"/></svg>`;
+  const s=el.firstChild,hit=s.lastChild,ring=hit.previousSibling;
+  const off=()=>{ring.setAttribute('visibility','hidden');hideTip()};
+  hit.onpointerleave=off;
+  hit.onpointermove=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let j=-1,m=900;for(let i=0;i<xs.length;i++){const q=(xs[i]-mx)**2+(ys[i]-my)**2;if(q<m){m=q;j=i}}
+    if(j<0)return off();const r=R[j];ring.setAttribute('cx',xs[j]);ring.setAttribute('cy',ys[j]);ring.setAttribute('visibility','visible');
+    showTip(e,`<b>${icon(r.dig)}D${r.dig} · ${dayY(r.t)}</b><br>Cooking No. ${esc(r.no)} · ACC. ${r.acc??'–'} · Shift ${esc(r.shift)}<br>${f(r.gt,0)} GT · ${f(r.bdt,2)} Bdt<br>Standard ${f(STD.gt(r),1)} GT · ${f(r.std,2)} Bdt<br>เบี่ยงเบน ${sg(r.dev)}%`)};
+}
+function drawScatter(){
+  const Q=pick(S.from,S.to),D=sel(),fc=S.facet&&D.length>1;
+  seg('split',[[0,'รวมกราฟเดียว'],[1,'แยกกราฟราย Digester']],S.facet,k=>{S.facet=+k;trend()});
+  $('trendSub').textContent=`${D.length===5?'ทุกหม้อ':D.map(d=>'D'+d).join(', ')} · ${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''} · 1 จุด = 1 batch เรียงตามลำดับการต้มในแต่ละวัน${Q.length>1000?' · จุดที่เกินแกนแสดงไว้ที่ขอบ':''}`;
+  $('lgTrend').innerHTML=D.map(d=>`<span>${icon(d)}D${d}</span>`).join('')+'<span><i class="ln" style="border-color:var(--limit)"></i>Weight Standard</span><span><i style="background:var(--band1)"></i>±3%</span><span><i style="background:var(--band2);border:1px solid var(--border)"></i>±4.5%</span>';
+  [['trendGt','gt','GT'],['trendBdt','bdt','Bdt']].forEach(([id,k,u])=>{
+    const R=Q.filter(r=>r[k]!=null),v=vals(R,k).concat(R.map(STD[k]).filter(x=>x!=null).flatMap(x=>[x*.95,x*1.05]));
+    v.sort((a,b)=>a-b);const cut=R.length>1000?Math.floor(v.length*.0007):0;   /* ข้อมูลมาก: ไม่ให้จุดโดดไม่กี่จุดกดแกน จุดที่เกินแสดงที่ขอบ */
+    let lo=v[cut]??0,hi=v[v.length-1-cut]??1;const pd=(hi-lo)*.05;lo-=pd;hi+=pd;
+    const el=$(id),z=n=>{const q=n/Math.max(200,el.clientWidth);return q>2?1.8:q>.9?2.6:q>.6?3.2:4};
+    if(!fc){scatter(el,{rows:R,k,dom:[lo,hi],h:320,ny:5,size:z(R.length),aria:`Scatter ${u}/batch`});return}
+    el.innerHTML='<div class="multi">'+D.map(d=>`<div><h3>${icon(d)}D${d}</h3><p>เฉลี่ย ${f(mean(vals(R.filter(r=>r.dig===d),k)),k==='gt'?1:2)} ${u}</p><div></div></div>`).join('')+'</div>';
+    const m=el.firstChild;if(D.length<5&&innerWidth>1000)m.style.gridTemplateColumns=`repeat(${D.length},minmax(0,1fr))`;
+    D.forEach((d,i)=>{const q=R.filter(r=>r.dig===d);scatter(m.children[i].lastChild,{rows:q,k,dom:[lo,hi],h:220,ny:4,size:q.length>300?2:3,aria:`Scatter ${u}/batch D${d}`})});
+  });
+}
 const RES=[['batch','ราย batch'],['day','รายวัน'],['week','รายสัปดาห์'],['month','รายเดือน']];
 function trend(){
+  hideTip();seg('type',[['scatter','Scatter'],['line','เส้น']],S.type,k=>{S.type=k;trend()});
+  $('res').hidden=S.type==='scatter';$('pv').hidden=S.type==='scatter';
+  if(S.type==='scatter')return drawScatter();
   const Q=pick(S.from,S.to).filter(r=>r.gt!=null),days=(S.to-S.from)/DAY+1,res=S.res==='auto'?(days<=3?'batch':days<=120?'day':'week'):S.res,by=res==='batch',D=sel(),sp=S.split&&D.length>1;
   seg('res',RES,res,k=>{S.res=k;trend()});seg('split',[[1,'แยกราย Digester'],[0,'เฉลี่ยรวม']],S.split,k=>{S.split=+k;trend()});
   $('trendSub').textContent=`${D.length===5?'ทุกหม้อ':D.map(d=>'D'+d).join(', ')} · ${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''} · ${by?'ค่าราย batch ตามลำดับการต้ม':'ค่าเฉลี่ย'+RES.find(x=>x[0]===res)[1]+(res==='week'?' (เริ่มวันจันทร์)':'')}`;
@@ -274,9 +321,8 @@ function trend(){
   const G=by?Q.map((r,i)=>[i,day(r.t)+' #'+r.no,[r]]):[...group(Q,r=>start(r.t))].map(([t,g])=>[t,res==='month'?MTH[new Date(t).getUTCMonth()]:day(t),g]);
   const color=d=>`var(--d${d})`,solo=!S.split||D.length>1?'var(--accent)':color(D[0]);
   $('lgTrend').innerHTML=(sp?D.map(d=>`<span><i class="ln" style="border-color:${color(d)}"></i>D${d}</span>`).join(''):`<span><i class="ln" style="border-color:${solo}"></i>${D.length===1?'D'+D[0]:'เฉลี่ยหม้อที่เลือก'}</span>`)+'<span><i class="ln" style="border-color:var(--limit);border-top-style:dashed"></i>Weight Standard</span><span><i style="background:var(--band1)"></i>±3%</span><span><i style="background:var(--band2);border:1px solid var(--border)"></i>±4.5%</span>';
-  const std={gt:r=>r.std&&r.dry?r.std/r.dry*100:null,bdt:r=>r.std};
   [['trendGt','gt','GT',1],['trendBdt','bdt','Bdt',2]].forEach(([id,k,u,dec])=>{
-    const P=G.map(([x,short,g])=>{const s=mean(g.map(std[k]).filter(v=>v!=null)),p={x,short,g,v:mean(vals(g,k)),s};if(s!=null)Object.assign(p,{a1:s*.97,b1:s*1.03,a2:s*.955,b2:s*1.045});if(sp)D.forEach(d=>p['d'+d]=mean(vals(g.filter(r=>r.dig===d),k)));return p});
+    const P=G.map(([x,short,g])=>{const s=mean(g.map(STD[k]).filter(v=>v!=null)),p={x,short,g,v:mean(vals(g,k)),s};if(s!=null)Object.assign(p,{a1:s*.97,b1:s*1.03,a2:s*.955,b2:s*1.045});if(sp)D.forEach(d=>p['d'+d]=mean(vals(g.filter(r=>r.dig===d),k)));return p});
     line($(id),{h:sp?270:230,dec:0,ny:5,pts:P,connect:by,thin:by&&P.length>400?1.2:2,gap:{batch:0,day:3*DAY,week:14*DAY,month:45*DAY}[res],aria:`${u}/batch`,bands:[['a2','b2','var(--band2)'],['a1','b1','var(--band1)']],
       lines:[...(sp?D.map(d=>({k:'d'+d,color:color(d)})):[{k:'v',color:solo}]),{k:'s',color:'var(--limit)',dash:1}],
       tip:p=>{const r=p.g[0],ds=vals(p.g,'dev');return by?`<b>${dayY(r.t)} · Cooking No. ${esc(r.no)} · D${r.dig}</b><br>${f(r[k],dec)} ${u} · standard ${f(p.s,dec)}<br>เบี่ยงเบน ${sg(r.dev)}%`
