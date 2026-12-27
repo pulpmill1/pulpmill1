@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cooking Batch Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+  --bg:#F2F5F6;--surface:#FFFFFF;--surface-2:#EAF0F1;--border:#DBE3E5;--ink:#122226;--ink-2:#51636A;--ink-3:#66777D;
+  --accent:#0E7C86;--accent-ink:#075A62;--accent-soft:#E1F0F1;--grid:#E6ECED;--limit:#4A4A4A;
+  --lo2:#1F5FB0;--lo1:#8DB6E6;--mid:#DDE3E5;--hi1:#F3B083;--hi2:#C2500F;--d1:#257de0;--d2:#f47230;--d3:#00b894;--d4:#f2a600;--d5:#ee7fac;--on-strong:#FFFFFF;--on-soft:#122226;--warn:#A33B06;
+  --band1:rgba(14,124,134,.13);--band2:rgba(14,124,134,.06);--shadow:0 1px 2px rgba(18,34,38,.06)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#0D1416;--surface:#141C1F;--surface-2:#1A2326;--border:#293438;--ink:#E8EEF0;--ink-2:#A7B5B9;--ink-3:#8D9CA1;
+  --accent:#3BCBD6;--accent-ink:#8CE3EA;--accent-soft:rgba(59,203,214,.14);--grid:#263134;--limit:#B4BABD;
+  --lo2:#5C9DEB;--lo1:#2F5684;--mid:#37444A;--hi1:#7E4522;--hi2:#EE8145;--d1:#338ced;--d2:#e76624;--d3:#00a888;--d4:#d28e05;--d5:#e24d8b;--on-strong:#0D1416;--on-soft:#E8EEF0;--warn:#F2A071;
+  --band1:rgba(59,203,214,.16);--band2:rgba(59,203,214,.07);--shadow:none}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Anuphan","Noto Sans Thai",system-ui,sans-serif}
+main{max-width:1440px;margin:0 auto;padding:24px 24px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px 24px}
+h1{font-size:25px;line-height:1.3;font-weight:600;margin:0}
+h2{font-size:16px;line-height:1.4;font-weight:600;margin:0}
+.sub{color:var(--ink-2);font-size:13px;margin:2px 0 0}
+.note{color:var(--ink-3);font-size:12.5px;margin:10px 0 0}
+a{color:var(--accent-ink)}
+button,select,input{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;min-height:36px}
+button{cursor:pointer}button:hover{background:var(--surface-2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filters{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--bg);padding:12px 0;margin-top:8px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.seg button{border:0;border-radius:0;background:none}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.filters label{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.kpi{padding:14px 16px;border-left:1px solid var(--border);margin-left:-1px;border-top:1px solid var(--border);margin-top:-1px}
+.kpi .l{color:var(--ink-2);font-size:13px}.kpi .v{font-size:26px;font-weight:600;line-height:1.35;white-space:nowrap}
+.kpi .v small{font-size:13px;font-weight:400;color:var(--ink-2);margin-left:4px}.kpi .d{font-size:12.5px;color:var(--ink-3)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:16px 18px;grid-column:span 12;min-width:0}
+.s7{grid-column:span 7}.s5{grid-column:span 5}
+.find ul{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px 28px}
+.find b{display:block;font-weight:600}.find li{color:var(--ink-2)}.find li b{color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px}.seg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.sdg>div{min-width:0}.sdg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}.sdg .sb{width:32%;min-width:90px}.sdg .sb i{display:block;height:14px;border-radius:0 4px 4px 0}.sdg tr.all td{font-weight:600;border-bottom:0}
+.kwm td{text-align:center;min-width:64px;line-height:1.35}.kwm th{text-align:center}.kwm th:first-child{text-align:left}.kwm small{display:block;color:var(--ink-2);font-size:12px}.vd{white-space:nowrap}.vd i{display:inline-block;font-style:normal;width:18px;height:18px;line-height:18px;border-radius:9px;text-align:center;font-size:12px;font-weight:600;margin-right:6px}.v-scale i,.c-scale{background:var(--hi1);color:var(--on-soft)}.v-real i,.c-real{background:var(--lo1);color:var(--on-soft)}.v-proc i,.c-proc{background:var(--mid);color:var(--on-soft)}.v-unclear i{background:none;box-shadow:inset 0 0 0 1.5px var(--ink-3);color:var(--ink-2)}.v-ok i,.v-few i{background:var(--surface-2);color:var(--ink-2)}
+h3.ch{font-size:14px;font-weight:600;margin:14px 0 2px}details{margin-top:12px}summary{cursor:pointer;color:var(--accent-ink);font-size:13px;padding:6px 0}#pivot{max-height:420px;overflow:auto}#pivot th{position:sticky;top:0;background:var(--surface)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 4px;color:var(--ink-2);font-size:12.5px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:0;border-top:2px solid;border-radius:0;vertical-align:4px;width:16px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--ink-3);font-size:11.5px;font-family:inherit}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th{font-weight:500;color:var(--ink-2);text-align:right;padding:6px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.dig td{padding:9px 10px}.dig .bar{width:34%;min-width:170px}.dig .dv{width:26%;min-width:130px}
+.stack{display:flex;gap:2px;height:16px}.stack i{display:block;min-width:1px}.stack i:first-child{border-radius:4px 0 0 4px}.stack i:last-child{border-radius:0 4px 4px 0}
+.div{position:relative;height:16px}.div::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--limit)}
+.div i{position:absolute;top:0;bottom:0}
+.lnk{border:0;background:none;padding:0 4px;min-height:28px;font-weight:600;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.heat td{padding:0;border:1px solid var(--surface);border-width:1px;height:34px;text-align:center;min-width:52px}
+.heat th{text-align:center;padding:6px 4px}.heat th:first-child{text-align:left}
+.multi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 18px;margin-top:10px}
+.multi.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.multi h3{font-size:13px;font-weight:600;margin:0}.multi p{margin:0 0 4px;font-size:12.5px;color:var(--ink-2)}
+.bad{color:var(--warn);font-weight:600}
+h2.gap{margin-top:22px;font-size:14px}
+.tag{white-space:nowrap}.tag i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.bar-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.batch{max-height:460px;overflow:auto;margin-top:10px}.batch th{position:sticky;top:0;background:var(--surface)}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:8px 10px;font-size:12.5px;line-height:1.6;max-width:260px}
+#tip b{font-weight:600}
+#msg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;margin-top:16px;text-align:center;color:var(--ink-2)}
+#warn{margin:0 0 12px;padding:10px 14px;border-radius:8px;border:1px solid var(--hi2);background:var(--surface)}
+@media (max-width:1000px){.sdg{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,1fr)}.s7,.s5{grid-column:span 12}.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.sdg .sb{display:none}.sdg th,.sdg td{padding:6px 5px}main{padding:16px 12px 32px}.kpis{grid-template-columns:repeat(2,1fr)}.filters{position:static}.multi,.multi.three{grid-template-columns:1fr}.card{padding:14px 12px}h1{font-size:21px}.kpi .v{font-size:22px}}
+.mx td{text-align:center;padding:7px 8px}.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx tr.g td{font-weight:600;color:var(--ink-2);background:var(--surface-2);text-align:left;padding:5px 10px}.mx .dim{opacity:.4}.mx tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.per td small{color:var(--ink-3);margin-left:4px}.per .weak{color:var(--ink-3)}.per b{font-weight:600}
+.chip{display:inline-block;background:var(--surface-2);border-radius:6px;padding:1px 7px;margin:1px 4px 1px 0;font-size:12.5px}
+#bat td:last-child,#bat th:last-child{text-align:left;white-space:normal;min-width:340px}
+.gaps{margin:8px 0 0;padding-left:18px;color:var(--ink-2)}.gaps b{color:var(--ink);font-weight:600}.gaps li{margin:4px 0}
+.st{font-size:12.5px;font-weight:600}.st.no{color:var(--warn)}.st.yes{color:var(--accent-ink)}
+#lims input{width:86px;min-height:32px}#lims td:first-child{white-space:normal}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><a href="./" style="font-size:13px">← Dashboard หลัก</a><h1>Cooking Batch Check</h1><p class="sub" id="asof">กำลังโหลดข้อมูล…</p></div>
+    <div><button type="button" id="reload">โหลดข้อมูลใหม่</button>
+    <a href="weight-scale.html" style="margin-left:10px;font-size:13px">Weight scale analysis</a></div>
+  </header>
+  <div class="filters" id="filters" hidden>
+    <div class="seg" id="preset" role="group" aria-label="ช่วงเวลา"></div>
+    <label>ตั้งแต่ <input type="date" id="from"></label><label>ถึง <input type="date" id="to"></label>
+    <div class="seg" id="dig" role="group" aria-label="Digester"></div>
+    <label>Shift <select id="shift"><option value="">ทั้งหมด</option><option>M</option><option>N</option></select></label>
+  </div>
+  <p id="warn" hidden></p>
+  <div id="msg">กำลังดึงข้อมูลจาก Google Sheet…</div>
+  <div id="app" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+      <section class="card find"><h2>คำตอบต่อคำถาม: อยู่ในมาตรฐานไหม</h2><p class="sub" id="ansSub"></p><ul id="ans"></ul></section>
+      <section class="card"><h2>สัดส่วน batch ที่หลุดเกณฑ์</h2><p class="sub">กดชื่อรายการเพื่อดูรายละเอียดด้านล่าง · สีเข้มขึ้น = หลุดเกณฑ์มากขึ้น</p>
+        <div class="scroll" id="matrix" style="margin-top:8px"></div>
+        <details id="limBox"><summary>แก้เกณฑ์ที่ใช้คำนวณ</summary><p class="sub">ค่าเริ่มต้นมาจาก Cooking Logsheet และ Chip Quality Report · เว้นว่าง = ไม่กำหนด · ค่าที่แก้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p><div class="scroll" id="lims"></div><button type="button" id="limReset" style="margin-top:8px">กลับไปใช้ค่าเริ่มต้น</button></details></section>
+      <section class="card"><h2>หม้อที่หลุดเกณฑ์มากที่สุดในแต่ละรอบเวลา</h2><p class="sub" id="perSub"></p><div class="scroll" id="periods" style="margin-top:8px"></div>
+        <p class="note">ตัวหนา = สูงกว่าหม้ออื่นชัดเจนทางสถิติ · ตัวจาง = จำนวน batch ยังน้อยหรือต่างกันไม่ชัด อย่าเพิ่งสรุปว่าเป็นปัญหาของหม้อนั้น</p></section>
+      <section class="card"><h2 id="detT"></h2><p class="sub" id="detSub"></p><div class="legend" id="detLg"></div><div id="det"></div>
+        <div class="sdg"><div><h3 class="ch">แนวโน้มรายเดือน (% ที่หลุดเกณฑ์)</h3><div id="detM"></div></div><div><h3 class="ch">แยกตาม Digester และ Shift</h3><div class="scroll" id="detS"></div></div></div></section>
+      <section class="card"><h2>อะไรต่างไปใน batch ที่ผิดปกติ</h2><p class="sub">เทียบกับ batch ปกติของหม้อเดียวกันในเดือนเดียวกัน</p>
+        <div class="opts"><div class="seg" id="out" role="group" aria-label="ผลที่สนใจ"></div></div><p class="sub" id="facSub" style="margin-top:8px"></p><div class="scroll" id="fac"></div>
+        <p class="note">เป็นความสัมพันธ์ ไม่ใช่สาเหตุที่พิสูจน์แล้ว ใช้เลือกว่าควรไปตรวจอะไรก่อน</p></section>
+      <section class="card"><div class="bar-top"><div><h2>Batch ที่หลุดหลายเกณฑ์พร้อมกัน</h2><p class="sub" id="batSub"></p></div><button type="button" id="csv">ดาวน์โหลด CSV</button></div><div class="scroll batch" id="bat"></div></section>
+      <section class="card"><h2>คุณภาพไม้สับที่เข้า Pulp mill 1</h2><p class="sub" id="chipSub"></p><div class="scroll" id="chipT" style="margin-top:8px"></div><div class="multi" id="chipC"></div>
+        <p class="note">เป็นค่าเฉลี่ยรายวันของทั้งโรง ไม่แยกหม้อ จึงบอกไม่ได้ว่า batch ใดได้ไม้แบบใด</p></section>
+      <section class="card"><h2>เยื่อค้างถัง, reject และ Kappa</h2><p class="sub">รายเดือนของทุกหม้อ ไม่ขึ้นกับตัวกรอง</p><div class="multi three" id="trend"></div>
+        <h3 class="ch">Kappa ของ batch ถัดไปในหม้อเดียวกัน แยกตามน้ำหนักที่ค้างจาก batch ก่อน</h3><p class="sub">Kappa เทียบค่าเฉลี่ยของวันเดียวกัน · น้ำหนักค้างปรับ Zero drift ด้วยค่ากลางรายเดือนของแต่ละหม้อ</p><div class="scroll" id="carry"></div>
+        <p class="note">Kappa CK และ Pre O₂ เป็นค่า online เฉลี่ยรายเดือน ยังไม่ได้ชดเชยเวลาที่เยื่อเดินทางระหว่างสองจุด</p></section>
+      <section class="card"><h2>สิ่งที่ข้อมูลตอนนี้ยังตอบไม่ได้</h2><ul class="gaps">
+        <li><b>อุณหภูมิและแรงดัน pre-steaming จริง</b> ในชีตมีแค่ค่าเป้าหมายและแรงดันที่คำนวณ</li>
+        <li><b>น้ำ Discharge แยกตามช่วง</b> ต้องมีตำแหน่งวาล์ว V1/V2/V3, flow และกระแส Discharge pump จึงจะรู้ว่าเยื่อติดช่วงไหน</li>
+        <li><b>Overcook/undercook เป็นจุด</b> ต้องมีอุณหภูมิบน–ล่างและ circulation flow ระหว่างต้ม</li>
+        <li><b>สาเหตุที่ยืนยันแล้ว</b> ต้องมีรหัสสาเหตุที่หน้างานบันทึกราย batch</li></ul></section>
+    </div>
+    <p class="note" id="foot"></p>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script>
+'use strict';
+/* ---------- แหล่งข้อมูล ---------- */
+const DB='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=';
+/* Cooking Logsheet: ลำดับใน KEYS ต้องตรงกับลำดับคอลัมน์ใน select */
+const COOK=DB+'937055806&tq='+encodeURIComponent('select D,E,F,G,H,M,T,X,AA,AD,AJ,AP,BO,BS,BT,BV,`BY`,BZ,CI,CK,CL,CW,CX,CY,CZ,DA,DE,DF where AA is not null');
+const KEYS='date,no,acc,shift,dig,fill,pack,surge,gt,bdt,pst,hl,ea,hc,ttgt,tmax,htgt,h,dplT,dplQ,dplW,dis,disW,lvl,dil,con,res,kappa'.split(',');
+const TIME=new Set(['fill','pst','hl','hc','dplT','dis','disW']);
+/* ค่านอกช่วงนี้ = บันทึกผิดหรือ batch ยังไม่จบ ไม่นำมาคิด */
+const OK={fill:[5,120],pack:[.5,2],surge:[0,110],gt:[50,200],bdt:[20,100],pst:[5,90],hl:[15,120],ea:[10,20],hc:[30,240],tmax:[130,180],h:[300,900],htgt:[200,900],dplT:[20,150],dplQ:[150,500],dplW:[200,450],dis:[5,90],disW:[0,240],lvl:[0,110],dil:[20,600],con:[1,15],res:[-50,50],kappa:[5,40]};
+/* RM Wood-Yield: คุณภาพไม้สับและ reject รายวัน */
+const WOOD=DB+'632351488&tq='+encodeURIComponent('select B,BG,BI,BK,BM,BO,BP,BQ,BR,CS');
+const BROWN=DB+'1668226684&tq='+encodeURIComponent('select C,AC where AC is not null');
+/* ชีต Weight: ใช้เติมน้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" ซึ่ง gviz ส่งมาเป็นค่าว่าง */
+const WEIGHT='https://docs.google.com/spreadsheets/d/1S1RChdnPKbrBhoYwqCAA1Yt0Hx4f7xYflMhKc5qKIJE/export?format=csv&gid=2136548938';
+const DAY=864e5,DIGS=[1,2,3,4,5],MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+/* ---------- เกณฑ์ ---------- */
+const CR=[
+  {k:'fill',g:'เติมชิพ',l:'เวลาเติมชิพ',u:'นาที',d:0,hi:32},
+  {k:'surge',g:'เติมชิพ',l:'Surge bin level ก่อนเติม',u:'%',d:0,lo:80},
+  {k:'pst',g:'Pre-steaming',l:'เวลา PST + PHT',u:'นาที',d:0,lo:16,hi:24},
+  {k:'hl',g:'ต้มเยื่อ',l:'เวลาเติม Hot liquor',u:'นาที',d:0,hi:45},
+  {k:'hc',g:'ต้มเยื่อ',l:'เวลา Heat & Cook',u:'นาที',d:0,hi:95},
+  {k:'dT',g:'ต้มเยื่อ',l:'อุณหภูมิสูงสุด − เป้า',u:'°C',d:0},
+  {k:'dH',g:'ต้มเยื่อ',l:'H-factor จริง − เป้า',u:'',d:0},
+  {k:'dplT',g:'Displacement',l:'เวลา Displacement',u:'นาที',d:0,hi:50},
+  {k:'dplQ',g:'Displacement',l:'ปริมาณ DPL',u:'m³',d:0,lo:300},
+  {k:'dplW',g:'Displacement',l:'น้ำหนักหลัง DPL 5 m³',u:'ton',d:0,lo:305,hi:335},
+  {k:'dis',g:'Discharge',l:'เวลา Discharge',u:'นาที',d:0,hi:20},
+  {k:'dil',g:'Discharge',l:'น้ำ Dilution',u:'m³',d:0,hi:170},
+  {k:'res',g:'Discharge',l:'น้ำหนักหลัง Discharge',u:'ton',d:1,lo:-6,hi:6}];
+const CQ=[
+  {k:'over',l:'Over size (> 28.6 mm)',u:'%',d:1,hi:7},{k:'acc2',l:'Accept 2 (9.5–22.2 mm)',u:'%',d:1,lo:55},{k:'accs',l:'Accept 1+2+Pin',u:'%',d:1,lo:90},
+  {k:'fine',l:'Fine (< 4.8 mm)',u:'%',d:1,hi:5},{k:'bark',l:'Bark',u:'%',d:2,hi:1}];
+const ALL=[...CR,...CQ],BASE=Object.fromEntries(ALL.map(c=>[c.k,[c.lo??null,c.hi??null]])),STORE='cookingCheckLimits';
+function setLim(o){ALL.forEach(c=>{const v=o&&Array.isArray(o[c.k])?o[c.k]:BASE[c.k];c.lo=v[0];c.hi=v[1]})}
+let CUSTOM=null;try{CUSTOM=JSON.parse(localStorage.getItem(STORE))}catch(e){}setLim(CUSTOM);
+const has=c=>c.lo!=null||c.hi!=null,bad=(v,c)=>v!=null&&((c.lo!=null&&v<c.lo)||(c.hi!=null&&v>c.hi));
+const rule=c=>!has(c)?'ยังไม่กำหนด':c.lo!=null&&c.hi!=null?`${f(c.lo,c.lo%1?1:0)} ถึง ${f(c.hi,c.hi%1?1:0)}`:c.hi!=null?`≤ ${f(c.hi,c.hi%1?1:0)}`:`≥ ${f(c.lo,c.lo%1?1:0)}`;
+const unit=c=>c.u?' '+c.u:'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=s=>{const t=String(s??'').replace(/,/g,'').trim();if(!t)return null;const n=Number(t);return Number.isFinite(n)?n:null};
+const f=(v,d=1)=>v==null||!Number.isFinite(v)?'–':(Math.abs(v)<.5*10**-d?0:v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const sg=(v,d=1)=>(v!=null&&v>=.5*10**-d?'+':'')+f(v,d);
+const vals=(a,k)=>a.map(r=>r[k]).filter(v=>v!=null);
+const mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+const sd=a=>{if(a.length<2)return null;const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1))};
+const day=t=>{const d=new Date(t);return d.getUTCDate()+' '+MTH[d.getUTCMonth()]};
+const dayY=t=>day(t)+' '+new Date(t).getUTCFullYear();
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const group=(a,k)=>{const m=new Map();a.forEach(r=>{const g=k(r);m.has(g)?m.get(g).push(r):m.set(g,[r])});return m};
+function parseCSV(t){const R=[];let r=[],s='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){s+='"';i++}else q=false}else s+=c}else if(c==='"')q=true;else if(c===','){r.push(s);s=''}else if(c==='\n'){r.push(s);R.push(r);r=[];s=''}else if(c!=='\r')s+=c}if(s||r.length){r.push(s);R.push(r)}return R}
+
+const median=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const DRE=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/,date=s=>{const m=DRE.exec(s||'');return m?Date.UTC(+m[3],m[2]-1,+m[1]):null};
+const mins=s=>{const m=/^\s*(\d+):(\d\d)/.exec(s||'');return m?+m[1]*60+ +m[2]:null};
+/* อัตราหลุดเกณฑ์ */
+const rate=(a,c)=>{let n=0,b=0;for(const r of a){const v=r[c.k];if(v==null)continue;n++;if(bad(v,c))b++}return{n,b,p:n?b/n*100:null}};
+/* หม้อที่แย่ที่สุด พร้อมทดสอบกับหม้ออื่นรวมกัน (|z| > 2.6 เพราะเลือกค่าสูงสุดจาก 5 หม้อ) */
+function worst(a,c,ds=DIGS){
+  const q=ds.map(d=>({d,...rate(a.filter(r=>r.dig===d),c)})).filter(x=>x.n);if(!q.length)return null;
+  const w=q.reduce((p,x)=>x.p>p.p?x:p),o=q.filter(x=>x!==w),n=o.reduce((s,x)=>s+x.n,0),b=o.reduce((s,x)=>s+x.b,0);
+  const all=(w.b+b)/(w.n+n),se=Math.sqrt(all*(1-all)*(1/w.n+1/(n||1)));w.sure=n>0&&w.n>=10&&w.b>=5&&se>0&&(w.b/w.n-b/n)/se>2.6;w.all=all*100;w.tot=w.n+n;return w}
+/* ---------- โหลด ---------- */
+let ROWS=[],WOODR=[],PRE=new Map(),DROP=0,FILLED=0,NORES=false,MISSING=[];
+function build(raw,wt){
+  const out=[],w=new Map();let drop=0,filled=0;
+  (wt||[]).forEach(x=>{const t=date(x[0]);if(t!=null)w.set(t+'|'+num(x[1]),(x[11]||'').trim())});
+  for(const x of raw){
+    const t=date(x[0]);if(t==null||x.length<KEYS.length)continue;const r={t};
+    KEYS.forEach((k,i)=>{if(k==='date')return;if(k==='no'||k==='shift'){r[k]=(x[i]||'').trim();return}
+      let v=TIME.has(k)?mins(x[i]):num(x[i]);
+      if(k==='res'&&v==null){const s=w.get(t+'|'+num(x[1])),q=num((s||'').replace(/^-0\.?$/,'0'));if(q!=null){v=q;filled++}}
+      if(v!=null&&OK[k]&&(v<OK[k][0]||v>OK[k][1])){v=null;drop++}r[k]=v});
+    if(!DIGS.includes(r.dig)||r.gt==null)continue;
+    r.dT=r.tmax!=null&&r.ttgt?r.tmax-r.ttgt:null;r.dH=r.h!=null&&r.htgt!=null?r.h-r.htgt:null;
+    r.done=r.dis!=null;out.push(r)}
+  out.forEach((r,i)=>r.i=i);out.sort((a,b)=>a.t-b.t||a.i-b.i);
+  group(out,r=>r.t).forEach(g=>g.forEach((r,i)=>r.x=r.t+DAY*(i+.5)/g.length));
+  /* น้ำหนักที่ค้างจาก batch ก่อนหน้าในหม้อเดียวกัน: ต้องเป็น batch ที่ต่อเนื่องกันจริง */
+  const last={};out.forEach(r=>{const p=last[r.dig];if(p&&r.acc!=null&&p.acc!=null&&r.acc-p.acc>1&&r.acc-p.acc<10)r.prev=p.res;last[r.dig]=r});
+  DROP=drop;FILLED=filled;return out}
+async function get(u){const r=await fetch(u+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const v=parseCSV(await r.text());if(!v.some(x=>DRE.test(x[0])))throw Error('ไม่พบแถวข้อมูล');return v}
+async function load(){
+  $('reload').disabled=true;
+  try{
+    const soft=u=>get(u).catch(()=>null),[c,w,wood,br]=await Promise.all([get(COOK),soft(WEIGHT),soft(WOOD),soft(BROWN)]);
+    const rows=build(c,w);if(!rows.length)throw Error('ไม่พบ batch');
+    const first=!ROWS.length;ROWS=rows;NORES=!w;const n=new Map();rows.forEach(r=>r.done&&n.set(r.t,(n.get(r.t)||0)+1));FULL=Math.max(...[...n].filter(x=>x[1]>=15).map(x=>x[0]));if(!Number.isFinite(FULL))FULL=LAST();
+    WOODR=(wood||[]).map(x=>{const q=x.map(num),o={t:date(x[0]),bulk:q[1],dry:q[2],fine:q[3],acc2:q[4],accs:q[7],bark:q[8],rej:q[9]};o.over=q[5]==null&&q[6]==null?null:(q[5]||0)+(q[6]||0);if(!q[7])for(const k of ['fine','acc2','accs','bark','over'])o[k]=null;if(!(o.rej>0&&o.rej<100))o.rej=null;return o}).filter(r=>r.t!=null&&r.t<=rows[rows.length-1].t);
+    PRE=new Map();(br||[]).forEach(x=>{const t=date(x[0]),k=num(x[1]);if(t!=null&&k>5&&k<25){PRE.has(t)?PRE.get(t).push(k):PRE.set(t,[k])}});
+    MISSING=[!wood&&'คุณภาพไม้สับและ reject',!br&&'Kappa Pre O₂'].filter(Boolean);
+    $('msg').hidden=true;$('app').hidden=$('filters').hidden=false;$('warn').hidden=!MISSING.length;if(MISSING.length)$('warn').textContent='ครั้งนี้ดึงข้อมูลไม่ได้: '+MISSING.join(', ')+' ส่วนอื่นยังใช้ได้ตามปกติ';
+    if(first)preset('d30');else render();
+  }catch(e){
+    const m='ดึงข้อมูลจาก Google Sheet ไม่สำเร็จ ('+(e&&e.message||e)+') ตรวจสอบอินเทอร์เน็ตและสิทธิ์แชร์ของชีต แล้วกด "โหลดข้อมูลใหม่"';
+    if(ROWS.length){$('warn').hidden=false;$('warn').textContent=m+' · หน้านี้ยังแสดงข้อมูลชุดเดิม'}else{$('msg').hidden=false;$('msg').textContent=m;$('asof').textContent='ยังไม่มีข้อมูล'}
+  }finally{$('reload').disabled=false}
+}
+/* ---------- ตัวกรอง ---------- */
+const S={from:0,to:0,preset:'d30',digs:[],shift:'',crit:'dis',out:'res'};
+const PER=[['d1','1 วัน',1],['d7','1 สัปดาห์',7],['d30','1 เดือน',30],['d90','1 ไตรมาส',90]];
+const LAST=()=>ROWS[ROWS.length-1].t;
+/* รอบเวลานับจากวันล่าสุดที่จบอย่างน้อย 15 batch วันที่เพิ่งเริ่มจึงไม่ถูกตัดสินจากไม่กี่ batch */
+let FULL=0;const END=()=>FULL;
+function preset(p){S.preset=p;const q=PER.find(x=>x[0]===p);S.to=q?END():LAST();S.from=q?Math.max(ROWS[0].t,S.to-(q[2]-1)*DAY):ROWS[0].t;render()}
+const sel=()=>S.digs.length?S.digs:DIGS;
+function toggleDig(d){d=+d;S.digs=!d?[]:S.digs.includes(d)?S.digs.filter(x=>x!==d):[...S.digs,d].sort();if(S.digs.length===5)S.digs=[];render()}
+/* pick = ตามตัวกรองทั้งหมด, span = ไม่กรอง Digester (ใช้เทียบระหว่างหม้อ) */
+const span=(a,b)=>ROWS.filter(r=>r.t>=a&&r.t<=b&&(!S.shift||r.shift===S.shift)),mine=a=>S.digs.length?a.filter(r=>S.digs.includes(r.dig)):a;
+function seg(id,items,cur,fn){$(id).innerHTML=items.map(([k,l])=>`<button type="button" data-k="${k}" aria-pressed="${Array.isArray(cur)?cur.includes(k):k==cur}">${l}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;fn(k);$(id).querySelector(`[data-k="${k}"]`)?.focus()}}
+
+$('from').onchange=$('to').onchange=()=>{const a=Date.parse($('from').value),b=Date.parse($('to').value);if(!a||!b)return;S.from=Math.min(a,b);S.to=Math.max(a,b);S.preset='';render()};
+$('shift').onchange=e=>{S.shift=e.target.value;render()};
+$('reload').onclick=load;
+const tip=$('tip');
+function showTip(e,h){tip.innerHTML=h;tip.hidden=false;const w=tip.offsetWidth,hh=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+hh>innerHeight-8)y=e.clientY-hh-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px'}
+const hideTip=()=>{tip.hidden=true};addEventListener('scroll',hideTip,true);
+function ticks(a,b,n){const raw=(b-a)/n,p=10**Math.floor(Math.log10(raw)),s=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw);const o=[];for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)o.push(+v.toFixed(6));return o}
+const path=(pts)=>{let d='',pen=false;pts.forEach(([x,y])=>{if(y==null){pen=false;return}d+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pen=true});return d};
+/* กราฟเส้นตามเวลา: o={pts:[{x,label}],lines:[{k,color,dash}],bands:[[loKey,hiKey,color]],refs:[],dots:[{x,y}],h,dec,tip} */
+function line(el,o){
+  const W=Math.max(200,el.clientWidth),H=o.h,pl=42,pr=8,pt=8,pb=22,P=o.pts;
+  if(!P.length){el.innerHTML='<p class="note">ไม่มีข้อมูลในช่วงนี้</p>';return}
+  let all=[];o.lines.forEach(l=>P.forEach(p=>p[l.k]!=null&&all.push(p[l.k])));(o.bands||[]).forEach(b=>P.forEach(p=>p[b[0]]!=null&&all.push(p[b[0]],p[b[1]])));
+  if(o.refs)all.push(...o.refs);(o.dots||[]).forEach(d=>all.push(d.y));
+  let lo=Math.min(...all.slice(0,2)),hi=lo;for(const v of all){if(v<lo)lo=v;if(v>hi)hi=v}
+  const pad=(hi-lo)*.06||Math.abs(hi)*.02||1;lo-=pad;hi+=pad;if(o.dom)[lo,hi]=o.dom;
+  const x0=P[0].x,x1=P[P.length-1].x,X=v=>x1===x0?(pl+W-pr)/2:pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const SG=[];P.forEach((p,i)=>{if(!i||(o.gap&&p.x-P[i-1].x>o.gap))SG.push([]);SG[SG.length-1].push(p)});   /* ไม่ลากเส้นข้ามช่วงที่ไม่มีข้อมูล */
+  let g='';const TK=ticks(lo,hi,o.ny||4),td=Math.max(o.dec,TK.some(v=>Math.abs(v-Math.round(v))>1e-6)?1:0);TK.forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${f(v,td)}</text>`);
+  const nx=Math.min(P.length,Math.max(2,Math.floor(W/95)));const seen=new Set;
+  for(let i=0;i<nx;i++){const p=P[nx===1?0:Math.round(i*(P.length-1)/(nx-1))];if(seen.has(p.short))continue;seen.add(p.short);const x=X(p.x);g+=`<text x="${x}" y="${H-5}" text-anchor="${P.length===1?'middle':i===0?'start':i===nx-1?'end':'middle'}">${esc(p.short)}</text>`}
+  (o.bands||[]).forEach(b=>SG.forEach(sg=>{const q=sg.filter(p=>p[b[0]]!=null);if(q.length)g+=`<path fill="${b[2]}" d="${path(q.map(p=>[X(p.x),Y(p[b[1]])]))}L${q.slice().reverse().map(p=>X(p.x).toFixed(1)+' '+Y(p[b[0]]).toFixed(1)).join('L')}Z"/>`}));
+  if(o.dots)g+=`<path d="${o.dots.map(d=>`M${X(d.x).toFixed(1)} ${Y(d.y).toFixed(1)}h0`).join('')}" stroke="var(--accent)" stroke-opacity=".28" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  (o.refs||[]).forEach(v=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--limit)" stroke-dasharray="4 4"/>`);
+  o.lines.forEach(l=>{g+=`<path d="${SG.map(q=>path((o.connect?q.filter(p=>p[l.k]!=null):q).map(p=>[X(p.x),p[l.k]==null?null:Y(p[l.k])]))).join('')}" fill="none" stroke="${l.color}" stroke-width="${l.dash?1.5:o.thin||2}" stroke-linejoin="round" ${l.dash?'stroke-dasharray="5 4"':''}/>`;if(P.length===1&&P[0][l.k]!=null)g+=`<circle cx="${X(P[0].x)}" cy="${Y(P[0][l.k])}" r="4" fill="${l.color}"/>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.aria)}">${g}<g class="cur" visibility="hidden"><line y1="${pt}" y2="${H-pb}" stroke="var(--ink-3)"/><circle r="4.5" fill="${o.lines[0].color}" stroke="var(--surface)" stroke-width="2"/></g><rect x="${pl}" y="0" width="${W-pl-pr}" height="${H}" fill="transparent"/></svg>`;
+  const s=el.firstChild,cur=s.querySelector('.cur'),hit=s.lastChild;
+  hit.onpointermove=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left;let p=P[0];for(const q of P)if(Math.abs(X(q.x)-mx)<Math.abs(X(p.x)-mx))p=q;
+    cur.setAttribute('visibility','visible');const l=cur.firstChild,c=cur.lastChild,ln=o.lines.find(q=>!q.dash&&p[q.k]!=null),v=ln?p[ln.k]:null;if(ln)c.setAttribute('fill',ln.color);c.setAttribute('r',o.lines.filter(q=>!q.dash&&p[q.k]!=null).length>1?0:4.5);l.setAttribute('x1',X(p.x));l.setAttribute('x2',X(p.x));c.setAttribute('visibility',v==null?'hidden':'inherit');if(v!=null){c.setAttribute('cx',X(p.x));c.setAttribute('cy',Y(v))}showTip(e,o.tip(p))};
+  hit.onpointerleave=()=>{cur.setAttribute('visibility','hidden');hideTip()};
+}
+
+const MARK={1:(x,y,s)=>`M${x-s} ${y}a${s} ${s} 0 1 0 ${2*s} 0a${s} ${s} 0 1 0 ${-2*s} 0Z`,2:(x,y,s)=>`M${x-s*.9} ${y-s*.9}h${s*1.8}v${s*1.8}h${-s*1.8}Z`,3:(x,y,s)=>`M${x} ${y-s*1.15}L${x+s*1.1} ${y+s*.8}H${x-s*1.1}Z`,4:(x,y,s)=>`M${x} ${y-s*1.25}L${x+s*1.25} ${y}L${x} ${y+s*1.25}L${x-s*1.25} ${y}Z`,5:(x,y,s)=>`M${x} ${y+s*1.15}L${x+s*1.1} ${y-s*.8}H${x-s*1.1}Z`};
+const icon=d=>`<svg viewBox="0 0 14 14" width="14" height="14" style="display:inline-block;width:14px;vertical-align:-2px;margin-right:6px"><path d="${MARK[d](7,7,5)}" fill="var(--d${d})"/></svg>`;
+/* สีความเข้มตาม % หลุดเกณฑ์ (0–60%) */
+const heat=p=>p==null?'':`background:color-mix(in srgb,var(--hi1) ${Math.round(Math.min(1,p/60)*100)}%,var(--surface));`+(p>25?'color:var(--on-soft)':'');
+/* ---------- แสดงผล ---------- */
+let A=[],T=[];
+function render(){
+  const D=sel(),e=ROWS[ROWS.length-1];
+  $('asof').textContent=`ข้อมูลล่าสุด ${dayY(e.t)} · Cooking No. ${e.no} · Digester ${e.dig}`;
+  seg('preset',[...PER.map(x=>[x[0],x[1]]),['all','ทั้งหมด']],S.preset,preset);
+  seg('dig',[[0,'ทุกหม้อ'],...DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`])],S.digs.length?S.digs:[0],toggleDig);
+  $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(LAST());
+  T=span(S.from,S.to);A=mine(T);
+  kpis();answers();matrix();periods();detail();factors();batches();chips();trends();
+  $('foot').textContent=`ที่มา: Cooking Logsheet, RM Wood-Yield และ Brown Stock Logsheet ในชีต Data Base Fiberline 1 ดึงสดทุกครั้งที่เปิดหน้า ข้อมูลเริ่ม ${dayY(ROWS[0].t)} · ไม่นำค่าที่เป็นไปไม่ได้หรือ batch ที่ยังไม่จบมาคิด ${f(DROP,0)} ค่า · `+(NORES?'ครั้งนี้ดึงชีต Weight ไม่ได้ น้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จึงหายไป ทำให้ % ค้างถังสูงกว่าจริงเล็กน้อย':`เติมน้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จากชีต Weight ${f(FILLED,0)} batch`);
+}
+const fails=r=>CR.filter(c=>has(c)&&bad(r[c.k],c));
+function summary(a){const d=a.filter(r=>r.done),n=d.map(r=>fails(r).length),res=vals(a,'res'),dc=CR.find(c=>c.k==='dis'),rc=CR.find(c=>c.k==='res');
+  return{n:a.length,dn:d.length,ok:d.length?n.filter(x=>!x).length/d.length*100:null,av:mean(n),dis:rate(a,dc).p,res:res.length&&rc.hi!=null?res.filter(v=>v>rc.hi).length/res.length*100:null,k:mean(vals(a,'kappa')),kn:vals(a,'kappa').length}}
+function kpis(){
+  const s=summary(A),len=S.to-S.from+DAY,hasPrev=S.from-len>=ROWS[0].t,p=hasPrev?summary(mine(span(S.from-len,S.from-DAY))):null;
+  const cmp=(x,y,d,u)=>!p||x==null||y==null?'ไม่มีช่วงก่อนหน้าให้เทียบ':`${sg(x-y,d)}${u} จากช่วงก่อนหน้า`,rc=CR.find(c=>c.k==='res');
+  $('kpis').innerHTML=[['Batch ในช่วงที่เลือก',f(s.n,0),'batch',p?`ช่วงก่อนหน้า ${f(p.n,0)} batch`:'ไม่มีช่วงก่อนหน้าให้เทียบ'],['ผ่านทุกเกณฑ์',f(s.ok,0),'%',cmp(s.ok,p?.ok,0,' จุด')],['เกณฑ์ที่หลุดเฉลี่ย',f(s.av,1),'ข้อ/batch',cmp(s.av,p?.av,1,'')],['Discharge หลุดเกณฑ์เวลา',f(s.dis,0),'%',cmp(s.dis,p?.dis,0,' จุด')],[`ค้างถังเกิน ${rc.hi==null?'–':f(rc.hi,0)} ton`,f(s.res,1),'%',cmp(s.res,p?.res,1,' จุด')],['Kappa CK เฉลี่ย (online)',f(s.k,2),'',cmp(s.k,p?.k,2,'')]]
+    .map(([l,v,u,d])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="d">${d}</div></div>`).join('')}
+const rangeTxt=()=>`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''}`,digTxt=()=>S.digs.length?S.digs.map(d=>'D'+d).join(', '):'ทุกหม้อ';
+function answers(){
+  $('ansSub').textContent=`${digTxt()} · ${rangeTxt()} · ถือว่าอยู่ในมาตรฐานเมื่อหลุดเกณฑ์ไม่เกิน 5% ของ batch`;
+  const li=(t,ok,x)=>`<li><b>${t} ${ok==null?'':`<span class="st ${ok?'yes':'no'}">${ok?'✓ อยู่ในมาตรฐาน':'! หลุดมาตรฐาน'}</span>`}</b>${x}</li>`;
+  const one=(t,g,extra='')=>{const q=CR.filter(c=>c.g===g&&has(c)).map(c=>({c,...rate(A,c)})).filter(x=>x.n);if(!q.length)return li(t,null,'ไม่มีข้อมูลในช่วงนี้'+extra);
+    const parts=q.map(x=>{const w=S.digs.length===1?null:worst(A,x.c,sel());return`${x.c.l}: หลุดเกณฑ์ ${f(x.p,0)}%${w&&w.b?` ${w.sure?'มากสุดที่':'สูงสุด'} D${w.d} (${f(w.p,0)}%${w.sure?'':', ต่างจากหม้ออื่นไม่ชัด'})`:''}`});
+    return li(t,q.every(x=>x.p<=5),parts.join('<br>')+extra)};
+  const W=WOODR.filter(r=>r.t>=S.from&&r.t<=S.to),cq=CQ.filter(has).map(c=>({c,...rate(W,c),m:mean(vals(W,c.k))})).filter(x=>x.n),badq=cq.filter(x=>x.p>5);
+  const med=k=>median(vals(A,k));
+  $('ans').innerHTML=[
+    cq.length?li('คุณภาพไม้สับ',!badq.length,badq.length?badq.map(x=>`${x.c.l}: เฉลี่ย ${f(x.m,x.c.d)}% (เกณฑ์ ${rule(x.c)}%) หลุด ${x.b} จาก ${x.n} วัน`).join('<br>'):`ผ่านเกณฑ์ทั้ง ${cq.length} รายการใน ${cq[0].n} วันที่มีผลตรวจ`):li('คุณภาพไม้สับ',null,'ไม่มีผลตรวจในช่วงนี้'),
+    one('การเติมชิพ','เติมชิพ'),one('Pre-steaming','Pre-steaming','<br>อุณหภูมิและแรงดันจริง: ไม่มีข้อมูลในชีต'),
+    one('เวลาและอุณหภูมิต้ม','ต้มเยื่อ',`<br>อุณหภูมิสูงสุดเกินเป้า ${f(med('dT'),0)} °C และ H-factor เกินเป้า ${f(med('dH'),0)} (ค่ากลาง)`),
+    one('เวลาและปริมาณน้ำ Discharge','Discharge')].join('')}
+function matrix(){
+  const len=S.to-S.from+DAY,P=S.from-len>=ROWS[0].t?mine(span(S.from-len,S.from-DAY)):null,on=sel();let g='',h='';
+  CR.forEach(c=>{if(c.g!==g){g=c.g;h+=`<tr class="g"><td colspan="${5+DIGS.length}">${g}</td></tr>`}
+    const q=rate(A,c),lim=has(c),pr=P&&lim?rate(P,c).p:null,m=median(vals(A,c.k));
+    h+=`<tr class="${c.k===S.crit?'on':''}"><td><button type="button" class="lnk" data-k="${c.k}" aria-pressed="${c.k===S.crit}">${c.l}</button></td><td>${rule(c)}${lim?unit(c):''}</td><td>${f(m,c.d)}${unit(c)}</td><td style="${lim?heat(q.p):''}">${lim?f(q.p,0)+(q.p==null?'':'%'):'–'}</td>${DIGS.map(d=>{const a=T.filter(r=>r.dig===d),x=rate(a,c);return`<td class="${on.includes(d)?'':'dim'}" style="${lim?heat(x.p):''}" title="${lim?`${x.b} จาก ${x.n} batch`:'ค่ากลาง'}">${lim?f(x.p,0)+(x.p==null?'':'%'):f(median(vals(a,c.k)),c.d)}</td>`}).join('')}<td>${pr==null||q.p==null?'–':sg(q.p-pr,0)+' จุด'}</td></tr>`});
+  $('matrix').innerHTML=`<table class="mx"><thead><tr><th>รายการ</th><th>เกณฑ์</th><th>ค่ากลาง</th><th>${S.digs.length?'หม้อที่เลือก':'ทุกหม้อ'}</th>${DIGS.map(d=>`<th>${icon(d)}D${d}</th>`).join('')}<th>เทียบช่วงก่อน</th></tr></thead><tbody>${h}</tbody></table><p class="note">รายการที่ยังไม่กำหนดเกณฑ์แสดงค่ากลางแทน %</p>`;
+  $('matrix').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.crit=b.dataset.k;matrix();detail();$('detT').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
+}
+function periods(){
+  const e=END(),R=PER.map(([,l,n])=>[l,span(Math.max(ROWS[0].t,e-(n-1)*DAY),e)]);
+  $('perSub').textContent=`นับย้อนหลังจาก ${dayY(e)} (วันล่าสุดที่ข้อมูลเต็มวัน) เทียบทุกหม้อเสมอ${S.shift?' · Shift '+S.shift:''}`;
+  $('periods').innerHTML=`<table class="per"><thead><tr><th>รายการ</th>${R.map(([l,a])=>`<th style="text-align:left">${l} <small>(${f(a.length,0)} batch)</small></th>`).join('')}</tr></thead><tbody>${CR.filter(has).map(c=>`<tr><td>${c.l}</td>${R.map(([,a])=>{const w=worst(a,c);return`<td style="text-align:left">${!w?'–':!w.b?'<span class="weak">ไม่มีหม้อที่หลุดเกณฑ์</span>':`<span class="${w.sure?'':'weak'}">${icon(w.d)}${w.sure?'<b>':''}D${w.d} ${f(w.p,0)}%${w.sure?'</b>':''}</span><small>ทุกหม้อ ${f(w.all,0)}%</small>`}</td>`}).join('')}</tr>`).join('')}</tbody></table>`}
+/* ---------- รายละเอียดของรายการที่เลือก ---------- */
+function detail(){
+  const c=CR.find(x=>x.k===S.crit),R=A.filter(r=>r[c.k]!=null),D=sel(),el=$('det');
+  $('detT').textContent=`${c.l} ราย batch`;$('detSub').textContent=`${digTxt()} · ${rangeTxt()} · เกณฑ์ ${rule(c)}${has(c)?unit(c):''} · 1 จุด = 1 batch เรียงตามลำดับในวัน`;
+  $('detLg').innerHTML=D.map(d=>`<span>${icon(d)}D${d}</span>`).join('')+(has(c)?'<span><i class="ln" style="border-color:var(--limit);border-top-style:dashed"></i>เกณฑ์</span>':'');
+  if(!R.length)el.innerHTML='<p class="note">ไม่มีข้อมูลในช่วงนี้</p>';else{
+    const v=vals(R,c.k).sort((a,b)=>a-b),q=v.length>300?Math.floor(v.length*.004):0;let lo=Math.min(v[q],c.lo??1e9),hi=Math.max(v[v.length-1-q],c.hi??-1e9);const pd=(hi-lo)*.06||1;lo-=pd;hi+=pd;
+    const W=Math.max(240,el.clientWidth),H=300,pl=44,pr=8,pt=8,pb=24,x0=S.from,x1=S.to+DAY,X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=y=>pt+(hi-y)/(hi-lo)*(H-pt-pb),cl=y=>Math.max(lo,Math.min(hi,y)),z=R.length/W>2?1.9:R.length/W>.7?2.8:4;
+    const TK=ticks(lo,hi,5),td=TK.some(y=>y%1)?1:0;let g='';TK.forEach(y=>g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(y)+4}" text-anchor="end">${f(y,td)}</text>`);
+    const nd=Math.round((x1-x0)/DAY),st=Math.max(1,Math.ceil(nd/Math.max(2,Math.floor((W-pl)/75))));for(let i=0;i<nd;i+=st)g+=`<text x="${X(x0+(i+.5)*DAY)}" y="${H-5}" text-anchor="middle">${day(x0+i*DAY)}</text>`;
+    const px=R.map(r=>+X(r.x).toFixed(1)),py=R.map(r=>+Y(cl(r[c.k])).toFixed(1));
+    D.forEach(d=>{let p='';R.forEach((r,i)=>{if(r.dig===d)p+=MARK[d](px[i],py[i],z)});if(p)g+=`<path d="${p}" fill="var(--d${d})" fill-opacity="${z<2?.55:.85}"/>`});
+    [c.lo,c.hi].forEach(y=>{if(y!=null)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--limit)" stroke-width="1.5" stroke-dasharray="6 4"/>`});
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(c.l)} ราย batch">${g}<circle r="${z+4}" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/><rect x="${pl}" y="0" width="${W-pl-pr}" height="${H-pb}" fill="transparent"/></svg>`;
+    const s=el.firstChild,hit=s.lastChild,ring=hit.previousSibling,off=()=>{ring.setAttribute('visibility','hidden');hideTip()};hit.onpointerleave=off;
+    hit.onpointermove=e=>{const b=s.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let j=-1,m=900;for(let i=0;i<px.length;i++){const d=(px[i]-x)**2+(py[i]-y)**2;if(d<m){m=d;j=i}}if(j<0)return off();const r=R[j],F=fails(r).filter(q=>q!==c);ring.setAttribute('cx',px[j]);ring.setAttribute('cy',py[j]);ring.setAttribute('visibility','visible');
+      showTip(e,`<b>${icon(r.dig)}D${r.dig} · ${dayY(r.t)}</b><br>Cooking No. ${esc(r.no)} · ACC. ${r.acc??'–'} · Shift ${esc(r.shift)}<br><b>${f(r[c.k],c.d)}${unit(c)}</b>${has(c)?bad(r[c.k],c)?' หลุดเกณฑ์':' อยู่ในเกณฑ์':''}${F.length?'<br>หลุดเกณฑ์อื่น: '+F.map(q=>q.l).join(', '):''}`)};
+  }
+  const L=has(c),M=[...group(mine(ROWS.filter(r=>r[c.k]!=null&&(!S.shift||r.shift===S.shift))),r=>{const d=new Date(r.t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)})].map(([x,g])=>({x,short:MTH[new Date(x).getUTCMonth()],v:L?rate(g,c).p:median(vals(g,c.k)),n:g.length}));
+  $('detM').previousElementSibling.textContent=L?'แนวโน้มรายเดือน (% ที่หลุดเกณฑ์)':'แนวโน้มรายเดือน (ค่ากลาง)';
+  line($('detM'),{h:190,dec:0,pts:M,lines:[{k:'v',color:'var(--accent)'}],aria:'แนวโน้มรายเดือน',tip:p=>`<b>${p.short} ${new Date(p.x).getUTCFullYear()}</b><br>${f(p.v,L?0:c.d)}${L?'% หลุดเกณฑ์':unit(c)}<br>${f(p.n,0)} batch`});
+  const cell=a=>{const x=rate(a,c);return L?`<td style="${heat(x.p)}">${f(x.p,0)}${x.p==null?'':'%'} <small>(${x.b}/${x.n})</small></td>`:`<td>${f(median(vals(a,c.k)),c.d)}</td>`};
+  $('detS').innerHTML=`<table class="mx"><thead><tr><th>Digester</th><th>Shift M</th><th>Shift N</th><th>รวม</th></tr></thead><tbody>${D.map(d=>{const a=A.filter(r=>r.dig===d);return`<tr><td>${icon(d)}D${d}</td>${cell(a.filter(r=>r.shift==='M'))}${cell(a.filter(r=>r.shift==='N'))}${cell(a)}</tr>`}).join('')}${D.length>1?`<tr><td><b>รวม</b></td>${cell(A.filter(r=>r.shift==='M'))}${cell(A.filter(r=>r.shift==='N'))}${cell(A)}</tr>`:''}</tbody></table>`;
+}
+/* ---------- ปัจจัยที่ต่างไป ---------- */
+const FA=[['prev','น้ำหนักค้างจาก batch ก่อน','ton',1],['fill','เวลาเติมชิพ','นาที',0],['surge','Surge bin level','%',0],['pack','Packing degree','',2],['gt','น้ำหนักไม้สับ','GT',1],['pst','เวลา PST + PHT','นาที',0],['hl','เวลาเติม Hot liquor','นาที',0],['ea','EA charge','ton',2],['hc','เวลา Heat & Cook','นาที',0],['tmax','อุณหภูมิสูงสุด','°C',0],['h','H-factor จริง','',0],['dplT','เวลา Displacement','นาที',0],['dplQ','ปริมาณ DPL','m³',0],['dplW','น้ำหนักหลัง DPL 5 m³','ton',0],['disW','เวลารอ Discharge','นาที',0],['lvl','ระดับถังก่อน Discharge','%',0],['dil','น้ำ Dilution','m³',0],['dis','เวลา Discharge','นาที',0],['res','น้ำหนักหลัง Discharge','ton',1]];
+/* ใช้เฉพาะปัจจัยที่เกิดก่อนหรือพร้อมผลนั้น: stop = ปัจจัยตัวแรกที่เกิดหลังผล */
+const OUT={res:{l:'ค้างถังเกินเกณฑ์',stop:'res',f:()=>{const c=CR.find(x=>x.k==='res');return c.hi==null?null:r=>r.res==null?null:r.res>c.hi}},
+  dis:{l:'Discharge นานเกินเกณฑ์',stop:'dis',f:()=>{const c=CR.find(x=>x.k==='dis');return c.hi==null?null:r=>r.dis==null?null:r.dis>c.hi}},
+  hc:{l:'Heat & Cook นานเกินเกณฑ์',stop:'hc',f:()=>{const c=CR.find(x=>x.k==='hc');return c.hi==null?null:r=>r.hc==null?null:r.hc>c.hi}},
+  kh:{l:'Kappa สูงสุด 10%',stop:'',f:()=>{const v=vals(A,'kappa').sort((a,b)=>a-b),t=v[Math.floor(v.length*.9)];return r=>r.kappa==null?null:r.kappa>=t}},
+  kl:{l:'Kappa ต่ำสุด 10%',stop:'',f:()=>{const v=vals(A,'kappa').sort((a,b)=>a-b),t=v[Math.floor(v.length*.1)];return r=>r.kappa==null?null:r.kappa<=t}}};
+function compare(a,k,fn){
+  /* ลบค่าเฉลี่ยของหม้อ × เดือน เพื่อไม่ให้ความต่างประจำหม้อหรือฤดูกาลปนเข้ามา */
+  const q=a.filter(r=>r[k]!=null&&fn(r)!=null),y=[],b=[];group(q,r=>r.dig+'|'+new Date(r.t).getUTCMonth()).forEach(g=>{if(g.length<5)return;const m=mean(vals(g,k));g.forEach(r=>{y.push(r[k]-m);b.push(fn(r))})});
+  const p=y.filter((_,i)=>b[i]),o=y.filter((_,i)=>!b[i]),s=sd(y);if(p.length<15||o.length<15||!s)return null;
+  return{d:(mean(p)-mean(o))/s,diff:mean(p)-mean(o),se:Math.sqrt(sd(p)**2/p.length+sd(o)**2/o.length)/s,p:median(q.filter(fn).map(r=>r[k])),o:median(q.filter(r=>!fn(r)).map(r=>r[k])),n:p.length}}
+function factors(){
+  seg('out',Object.entries(OUT).map(([k,o])=>[k,o.l]),S.out,k=>{S.out=k;factors()});
+  const o=OUT[S.out],fn=o.f(),n=fn?A.filter(r=>fn(r)===true).length:0;
+  if(!fn||n<15){$('facSub').textContent='';$('fac').innerHTML=`<p class="note">${fn?`มี batch แบบนี้เพียง ${n} batch ต้องมีอย่างน้อย 15 จึงจะเทียบได้ ให้เลือกช่วงเวลายาวขึ้น`:'รายการนี้ยังไม่กำหนดเกณฑ์'}</p>`;return}
+  const i=FA.findIndex(x=>x[0]===o.stop),L=(i<0?FA:FA.slice(0,i)).map(x=>({x,q:compare(A,x[0],fn)})).filter(x=>x.q),R=L.filter(x=>Math.abs(x.q.d)>2.6*x.q.se&&Math.abs(x.q.d)>=.15).sort((a,b)=>Math.abs(b.q.d)-Math.abs(a.q.d));
+  $('facSub').textContent=`${digTxt()} · ${rangeTxt()} · ${o.l} ${f(n,0)} batch · พบ ${R.length} จาก ${L.length} ปัจจัยที่ต่างชัดเจน`;
+  const mx=Math.max(.6,...R.map(x=>Math.abs(x.q.d)));
+  $('fac').innerHTML=R.length?`<table class="dig"><thead><tr><th>ปัจจัย</th><th>Batch ผิดปกติ (ค่ากลาง)</th><th>Batch ปกติ (ค่ากลาง)</th><th>ต่างเฉลี่ยหลังปรับ</th><th style="text-align:center">ต่ำกว่าปกติ ← → สูงกว่าปกติ</th></tr></thead><tbody>${R.map(({x,q})=>{const w=Math.abs(q.d)/mx*50,u=x[2]?' '+x[2]:'';return`<tr><td>${x[1]}</td><td>${f(q.p,x[3])}${u}</td><td>${f(q.o,x[3])}${u}</td><td>${sg(q.diff,Math.max(1,x[3]))}${u}</td><td class="dv" style="width:34%"><div class="div"><i style="background:var(--${q.d<0?'lo2':'hi2'});width:${w}%;${q.d<0?'right:50%;border-radius:4px 0 0 4px':'left:50%;border-radius:0 4px 4px 0'}"></i></div></td></tr>`}).join('')}</tbody></table><p class="note">ความยาวแท่ง = ความต่างเทียบกับความแปรปรวนปกติของปัจจัยนั้น จึงเทียบข้ามปัจจัยได้</p>`:'<p class="note">ไม่พบปัจจัยใดในชีตที่ต่างชัดเจน สาเหตุอาจอยู่ในข้อมูลที่ยังไม่ได้บันทึก</p>';
+}
+/* ---------- batch ---------- */
+let SHOWN=[];
+function batches(){
+  SHOWN=A.map(r=>({r,F:fails(r)})).filter(x=>x.F.length).sort((a,b)=>b.F.length-a.F.length||b.r.x-a.r.x);const V=SHOWN.slice(0,200);
+  $('batSub').textContent=`${f(SHOWN.length,0)} จาก ${f(A.length,0)} batch หลุดอย่างน้อย 1 เกณฑ์${SHOWN.length>200?' · ตารางแสดง 200 รายการแรก ไฟล์ CSV มีครบทุกรายการ':''}`;
+  $('bat').innerHTML=V.length?`<table><thead><tr>${['วันที่','Cooking No.','ACC.','Shift','Digester','Kappa','หลุด (ข้อ)','รายการที่หลุดเกณฑ์'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${V.map(({r,F})=>`<tr><td>${dayY(r.t)}</td><td>${esc(r.no)}</td><td>${r.acc??'–'}</td><td>${esc(r.shift)}</td><td>${icon(r.dig)}D${r.dig}</td><td>${f(r.kappa,2)}</td><td><b>${F.length}</b></td><td>${F.map(c=>`<span class="chip">${c.l} ${f(r[c.k],c.d)}${unit(c)}</span>`).join('')}</td></tr>`).join('')}</tbody></table>`:'<p class="note">ไม่มี batch ที่หลุดเกณฑ์ในช่วงนี้</p>'}
+$('csv').onclick=()=>{const q=v=>{let s=v==null?'':String(v);if(/^[=+@]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},K=CR.map(c=>c.k);
+  const t=[['date','cooking_no','acc','shift','digester','fail_count','fail_items',...K,'kappa','packing_degree','chip_gt','ea_ton','h_factor'].join(','),...SHOWN.map(({r,F})=>[iso(r.t),r.no,r.acc,r.shift,r.dig,F.length,F.map(c=>c.l).join('; '),...K.map(k=>r[k]),r.kappa,r.pack,r.gt,r.ea,r.h].map(q).join(','))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download=`cooking-check-${iso(S.from)}-${iso(S.to)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
+/* ---------- ไม้สับ, reject, Kappa ---------- */
+function chips(){
+  const W=WOODR.filter(r=>r.t>=S.from&&r.t<=S.to&&r.accs!=null);$('chipSub').textContent=`${rangeTxt()} · มีผลตรวจ ${W.length} วัน`;
+  if(!W.length){$('chipT').innerHTML='<p class="note">ไม่มีผลตรวจในช่วงนี้</p>';$('chipC').innerHTML='';return}
+  $('chipT').innerHTML=`<table><thead><tr><th>รายการ</th><th>เกณฑ์</th><th>เฉลี่ย</th><th>ต่ำสุด</th><th>สูงสุด</th><th>วันที่หลุดเกณฑ์</th></tr></thead><tbody>${[...CQ,{k:'dry',l:'Dryness',u:'%',d:1},{k:'bulk',l:'Bulk density',u:'kg/m³',d:0}].map(c=>{const v=vals(W,c.k),x=rate(W,c);return`<tr><td>${c.l}</td><td>${has(c)?rule(c)+unit(c):'–'}</td><td>${f(mean(v),c.d)}</td><td>${f(v.length?Math.min(...v):null,c.d)}</td><td>${f(v.length?Math.max(...v):null,c.d)}</td><td>${has(c)?`<span class="${x.p>5?'bad':''}">${x.b} จาก ${x.n}</span>`:'–'}</td></tr>`}).join('')}</tbody></table>`;
+  $('chipC').innerHTML=CQ.map(c=>`<div><h3>${c.l}</h3><p>เกณฑ์ ${rule(c)}${has(c)?unit(c):''}</p><div></div></div>`).join('');
+  CQ.forEach((c,i)=>line($('chipC').children[i].lastChild,{h:140,ny:3,dec:c.d>1?1:0,pts:W.map(r=>({x:r.t,short:day(r.t),v:r[c.k]})),lines:[{k:'v',color:'var(--accent)'}],refs:[c.lo,c.hi].filter(v=>v!=null),gap:4*DAY,aria:c.l,tip:p=>`<b>${dayY(p.x)}</b><br>${c.l} ${f(p.v,c.d)}%${bad(p.v,c)?' หลุดเกณฑ์':''}`}));
+}
+function trends(){
+  const mk=t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)},mo=[...new Set(ROWS.map(r=>mk(r.t)))],rc=CR.find(c=>c.k==='res'),lim=rc.hi??6;
+  const by=group(ROWS,r=>mk(r.t)),wd=group(WOODR,r=>mk(r.t));
+  /* เทียบเฉพาะวันที่มี Kappa ทั้งสองจุด */
+  const dk=[...group(ROWS.filter(r=>r.kappa!=null),r=>r.t)].filter(([t,g])=>g.length>=8&&(PRE.get(t)||[]).length>=8).map(([t,g])=>({t,ck:mean(vals(g,'kappa')),pre:mean(PRE.get(t))})),km=group(dk,r=>mk(r.t));
+  const P=mo.map(x=>{const v=vals(by.get(x),'res'),k=km.get(x)||[];return{x,short:MTH[new Date(x).getUTCMonth()],res:v.length?v.filter(y=>y>lim).length/v.length*100:null,rn:v.length,rej:mean(vals(wd.get(x)||[],'rej')),ck:mean(vals(k,'ck')),pre:mean(vals(k,'pre')),kn:k.length}});
+  const hi=dk.filter(r=>r.pre>r.ck).length;
+  $('trend').innerHTML=[[`ค้างถังเกิน ${f(lim,0)} ton`,'% ของ batch'],['Knot + White reject','kg/Adt'],['Kappa CK กับ Pre O₂',dk.length?`<span class="tag"><i style="background:var(--d1)"></i>CK</span> <span class="tag" style="margin-left:10px"><i style="background:var(--d2)"></i>Pre O₂ (สูงกว่า CK ใน ${f(hi/dk.length*100,0)}% ของวัน)</span>`:'ไม่มีข้อมูล']].map(([a,b])=>`<div><h3>${a}</h3><p>${b}</p><div></div></div>`).join('');
+  const c=i=>$('trend').children[i].lastChild,mn=p=>`<b>${p.short} ${new Date(p.x).getUTCFullYear()}</b><br>`;
+  line(c(0),{h:180,dec:0,pts:P,lines:[{k:'res',color:'var(--accent)'}],aria:'ค้างถังรายเดือน',tip:p=>mn(p)+`${f(p.res,1)}% จาก ${f(p.rn,0)} batch`});
+  line(c(1),{h:180,dec:0,pts:P,lines:[{k:'rej',color:'var(--accent)'}],aria:'Reject รายเดือน',tip:p=>mn(p)+`${f(p.rej,1)} kg/Adt`});
+  line(c(2),{h:180,dec:1,pts:P,lines:[{k:'ck',color:'var(--d1)'},{k:'pre',color:'var(--d2)'}],aria:'Kappa รายเดือน',tip:p=>mn(p)+`CK ${f(p.ck,2)}<br>Pre O₂ ${f(p.pre,2)}<br>ต่าง ${sg(p.pre-p.ck,2)} (${p.kn} วัน)`});
+  /* ค้างจาก batch ก่อน → Kappa batch นี้ */
+  const med=new Map([...group(ROWS.filter(r=>r.prev!=null),r=>r.dig+'|'+mk(r.t))].map(([k,g])=>[k,median(vals(g,'prev'))])),dm=new Map([...group(ROWS.filter(r=>r.kappa!=null),r=>r.t)].map(([t,g])=>[t,g.length>=5?mean(vals(g,'kappa')):null]));
+  const Q=ROWS.filter(r=>r.prev!=null&&r.kappa!=null&&dm.get(r.t)!=null).map(r=>({w:r.prev-med.get(r.dig+'|'+mk(r.t)),k:r.kappa-dm.get(r.t)}));
+  $('carry').innerHTML=`<table><thead><tr><th>น้ำหนักที่ค้างจาก batch ก่อน</th><th>Batch</th><th>Kappa ต่างจากค่าเฉลี่ยวัน</th><th>ช่วงเชื่อมั่น 95%</th></tr></thead><tbody>${[['ไม่เกิน 3 ton',-99,3],['3 ถึง 6 ton',3,6],['6 ton ขึ้นไป',6,99]].map(([l,a,b])=>{const k=Q.filter(q=>q.w>=a&&q.w<b).map(q=>q.k),m=mean(k),e=k.length>1?1.96*sd(k)/Math.sqrt(k.length):null;return`<tr><td>${l}</td><td>${f(k.length,0)}</td><td><b>${sg(m,2)}</b></td><td>${e==null?'–':sg(m-e,2)+' ถึง '+sg(m+e,2)}</td></tr>`}).join('')}</tbody></table>`;
+}
+/* ---------- แก้เกณฑ์ ---------- */
+function limits(){
+  $('lims').innerHTML=`<table><thead><tr><th>รายการ</th><th>ต่ำสุด</th><th>สูงสุด</th><th>หน่วย</th></tr></thead><tbody>${ALL.map(c=>`<tr><td>${c.l}</td>${['lo','hi'].map(s=>`<td><input type="number" step="any" data-k="${c.k}" data-s="${s}" value="${c[s]??''}" aria-label="${esc(c.l)} ${s==='lo'?'ต่ำสุด':'สูงสุด'}"></td>`).join('')}<td>${c.u||'–'}</td></tr>`).join('')}</tbody></table>`}
+$('lims').onchange=e=>{const i=e.target,c=ALL.find(x=>x.k===i.dataset.k);if(!c)return;c[i.dataset.s]=num(i.value);try{localStorage.setItem(STORE,JSON.stringify(Object.fromEntries(ALL.map(x=>[x.k,[x.lo,x.hi]]))))}catch(e){}render()};
+$('limReset').onclick=()=>{setLim(null);try{localStorage.removeItem(STORE)}catch(e){}limits();render()};
+limits();
+let RW=innerWidth,RT;addEventListener('resize',()=>{if(innerWidth===RW)return;RW=innerWidth;clearTimeout(RT);RT=setTimeout(()=>ROWS.length&&render(),150)});
+load();
+</script>
+</body>
+</html>
