@@ -85,13 +85,16 @@ h2.gap{margin-top:22px;font-size:14px}
 .gaps{margin:8px 0 0;padding-left:18px;color:var(--ink-2)}.gaps b{color:var(--ink);font-weight:600}.gaps li{margin:4px 0}
 .st{font-size:12.5px;font-weight:600}.st.no{color:var(--warn)}.st.yes{color:var(--accent-ink)}
 #lims input{width:86px;min-height:32px}#lims td:first-child{white-space:normal}
+.fold{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font:inherit;color:inherit}h2 .fold{display:flex;width:100%;min-height:28px}.fold:hover{color:var(--accent-ink)}.fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.mx .fold{min-height:26px}.fold .arw{flex:none;width:12px;height:12px;display:block;transition:transform .15s}.fold[aria-expanded=false] .arw{transform:rotate(-90deg)}@media (prefers-reduced-motion:reduce){.fold .arw{transition:none}}
+.card.shut>:not(h2):not(.bar-top),.card.shut .bar-top>button,.card.shut .bar-top .sub{display:none}.bar-top>div{flex:1}
 </style>
 </head>
 <body>
 <main>
   <header>
     <div><a href="./" style="font-size:13px">← Dashboard หลัก</a><h1>Cooking Batch Check</h1><p class="sub" id="asof">กำลังโหลดข้อมูล…</p></div>
-    <div><button type="button" id="reload">โหลดข้อมูลใหม่</button>
+    <div><button type="button" id="foldAll" style="margin-right:8px">ซ่อนทุกหัวข้อ</button><button type="button" id="reload">โหลดข้อมูลใหม่</button>
     <a href="weight-scale.html" style="margin-left:10px;font-size:13px">Weight scale analysis</a></div>
   </header>
   <div class="filters" id="filters" hidden>
@@ -129,7 +132,7 @@ h2.gap{margin-top:22px;font-size:14px}
       <section class="card"><h2>เยื่อค้างถัง, reject และ Kappa</h2><p class="sub">รายเดือนของทุกหม้อ ไม่ขึ้นกับตัวกรอง</p><div class="multi three" id="trend"></div>
         <h3 class="ch">Kappa ของ batch ถัดไปในหม้อเดียวกัน แยกตามน้ำหนักที่ค้างจาก batch ก่อน</h3><p class="sub">Kappa เทียบค่าเฉลี่ยของวันเดียวกัน · น้ำหนักค้างปรับ Zero drift ด้วยค่ากลางรายเดือนของแต่ละหม้อ</p><div class="scroll" id="carry"></div>
         <p class="note">Kappa CK และ Pre O₂ เป็นค่า online เฉลี่ยรายเดือน ยังไม่ได้ชดเชยเวลาที่เยื่อเดินทางระหว่างสองจุด</p></section>
-      <section class="card"><h2>สิ่งที่ข้อมูลตอนนี้ยังตอบไม่ได้</h2><ul class="gaps">
+      <section class="card" data-k="gaps"><h2>สิ่งที่ข้อมูลตอนนี้ยังตอบไม่ได้</h2><ul class="gaps">
         <li><b>อุณหภูมิและแรงดัน pre-steaming จริง</b> ในชีตมีแค่ค่าเป้าหมายและแรงดันที่คำนวณ</li>
         <li><b>น้ำ Discharge แยกตามช่วง</b> ต้องมีตำแหน่งวาล์ว V1/V2/V3, flow และกระแส Discharge pump จึงจะรู้ว่าเยื่อติดช่วงไหน</li>
         <li><b>Overcook/undercook เป็นจุด</b> ต้องมีอุณหภูมิบน–ล่างและ circulation flow ระหว่างต้ม</li>
@@ -292,6 +295,21 @@ const MARK={1:(x,y,s)=>`M${x-s} ${y}a${s} ${s} 0 1 0 ${2*s} 0a${s} ${s} 0 1 0 ${
 const icon=d=>`<svg viewBox="0 0 14 14" width="14" height="14" style="display:inline-block;width:14px;vertical-align:-2px;margin-right:6px"><path d="${MARK[d](7,7,5)}" fill="var(--d${d})"/></svg>`;
 /* สีความเข้มตาม % หลุดเกณฑ์ (0–60%) */
 const heat=p=>p==null?'':`background:color-mix(in srgb,var(--hi1) ${Math.round(Math.min(1,p/60)*100)}%,var(--surface));`+(p>25?'color:var(--on-soft)':'');
+/* ---------- เปิด-ซ่อนหัวข้อ (จำไว้ในเบราว์เซอร์นี้) ---------- */
+const FOLD='cookingCheckFolded',ARROW='<svg class="arw" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let SHUT=new Set();try{const v=JSON.parse(localStorage.getItem(FOLD));if(Array.isArray(v))SHUT=new Set(v)}catch(e){}
+const keep=()=>{try{localStorage.setItem(FOLD,JSON.stringify([...SHUT]))}catch(e){}};
+const flip=k=>{SHUT.has(k)?SHUT.delete(k):SHUT.add(k);keep()};
+const CARDS=[...document.querySelectorAll('#app section.card')].map((el,i)=>{
+  const h=el.querySelector('h2'),b=document.createElement('button'),t=document.createElement('span'),k='c:'+(el.dataset.k||(el.querySelector('[id]')||{}).id||i);
+  t.append(...h.childNodes);if(h.id){t.id=h.id;h.removeAttribute('id')}
+  b.type='button';b.className='fold';b.innerHTML=ARROW;b.append(t);h.append(b);b.onclick=()=>{flip(k);folds();if(!SHUT.has(k))render()};return{el,b,k}});
+function folds(){CARDS.forEach(({el,b,k})=>{const x=SHUT.has(k);el.classList.toggle('shut',x);b.setAttribute('aria-expanded',!x)});$('foldAll').textContent=CARDS.every(x=>SHUT.has(x.k))?'เปิดทุกหัวข้อ':'ซ่อนทุกหัวข้อ'}
+$('foldAll').onclick=()=>{const all=CARDS.every(x=>SHUT.has(x.k));CARDS.forEach(x=>all?SHUT.delete(x.k):SHUT.add(x.k));keep();folds();if(all&&ROWS.length)render()};
+/* หัวกลุ่มในตาราง: แถวของกลุ่มที่ซ่อนอยู่ไม่ถูกแสดง แต่หัวกลุ่มยังบอกสถานะ */
+const gbtn=(k,t)=>`<button type="button" class="fold" data-g="${k}" aria-expanded="${!SHUT.has(k)}">${ARROW}<span>${t}</span></button>`;
+const gbind=(id,fn)=>$(id).querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const k=b.dataset.g;flip(k);fn();$(id).querySelector(`[data-g="${k}"]`).focus()});
+folds();
 /* ---------- แสดงผล ---------- */
 let A=[],T=[];
 function render(){
@@ -318,24 +336,25 @@ function answers(){
   const e=END(),D=sel(),W=PER.map(([,l,n])=>{const a=Math.max(ROWS[0].t,e-(n-1)*DAY);return{l,a,R:mine(span(a,e)),C:WOODR.filter(r=>r.t>=a&&r.t<=e)}});
   $('ansSub').textContent=`${digTxt()}${S.shift?' · Shift '+S.shift:''} · นับย้อนหลังจาก ${dayY(e)} (วันล่าสุดที่ข้อมูลเต็มวัน) ไม่ขึ้นกับช่วงวันที่ที่เลือกด้านบน`;
   const st=q=>{const v=q.filter(x=>x.n);return!v.length?'<td>–</td>':`<td><span class="st ${v.every(x=>x.p<=5)?'yes':'no'}">${v.every(x=>x.p<=5)?'✓ อยู่ในมาตรฐาน':'! หลุดมาตรฐาน'}</span></td>`};
-  const grp=(t,L)=>`<tr class="g"><td colspan="2">${t}</td>${L.map(st).join('')}</tr>`;
+  const grp=(k,t,L,rows)=>`<tr class="g"><td colspan="2">${gbtn('a:'+k,t)}</td>${L.map(st).join('')}</tr>`+(SHUT.has('a:'+k)?'':rows);
   const cq=CQ.filter(has),chip=cq.map(c=>({c,q:W.map(w=>({...rate(w.C,c),m:mean(vals(w.C,c.k))}))}));
-  let o=grp('คุณภาพไม้สับ',W.map((_,i)=>chip.map(x=>x.q[i])))+chip.map(({c,q})=>`<tr><td>${c.l}</td><td>${rule(c)}${unit(c)}</td>${q.map(x=>x.n?`<td style="${heat(x.p)}"><b>${f(x.m,c.d)}%</b><small>หลุด ${x.b}/${x.n} วัน</small></td>`:'<td>–</td>').join('')}</tr>`).join('');
+  let o=grp('chip','คุณภาพไม้สับ',W.map((_,i)=>chip.map(x=>x.q[i])),chip.map(({c,q})=>`<tr><td>${c.l}</td><td>${rule(c)}${unit(c)}</td>${q.map(x=>x.n?`<td style="${heat(x.p)}"><b>${f(x.m,c.d)}%</b><small>หลุด ${x.b}/${x.n} วัน</small></td>`:'<td>–</td>').join('')}</tr>`).join(''));
   const info=(t,k,d,u)=>`<tr><td>${t}</td><td>ยังไม่กำหนด</td>${W.map(w=>{const m=median(vals(w.R,k));return`<td>${m==null?'–':sg(m,d)+u}<small>ค่ากลาง</small></td>`}).join('')}</tr>`;
   [['การเติมชิพ','เติมชิพ'],['Pre-steaming','Pre-steaming'],['เวลาและอุณหภูมิต้ม','ต้มเยื่อ'],['Displacement','Displacement'],['เวลาและปริมาณน้ำ Discharge','Discharge']].forEach(([t,g])=>{
     const L=CR.filter(c=>c.g===g),q=L.filter(has).map(c=>({c,q:W.map(w=>({...rate(w.R,c),w:D.length>1?worst(w.R,c,D):null}))}));
-    o+=grp(t,W.map((_,i)=>q.map(x=>x.q[i])))+q.map(({c,q})=>`<tr><td>${c.l}</td><td>${rule(c)}${unit(c)}</td>${q.map(x=>!x.n?'<td>–</td>':`<td style="${heat(x.p)}"><b>${f(x.p,0)}%</b>${x.w&&x.w.b?`<small class="${x.w.sure?'sure':''}">${icon(x.w.d)}D${x.w.d} ${f(x.w.p,0)}%</small>`:''}</td>`).join('')}</tr>`).join('');
-    L.filter(c=>!has(c)).forEach(c=>o+=info(c.l,c.k,c.d,unit(c)));
-    if(g==='Pre-steaming')o+='<tr><td>อุณหภูมิและแรงดันจริง</td><td>–</td><td colspan="4">ไม่มีข้อมูลในชีต</td></tr>'});
-  $('ans').innerHTML=`<table class="mx per"><thead><tr><th>รายการ</th><th>เกณฑ์</th>${W.map(w=>`<th>${w.l}<br><small>${w.a===e?day(e):day(w.a)+' – '+day(e)} · ${f(w.R.length,0)} batch</small></th>`).join('')}</tr></thead><tbody>${o}</tbody></table>`;
+    let R=q.map(({c,q})=>`<tr><td>${c.l}</td><td>${rule(c)}${unit(c)}</td>${q.map(x=>!x.n?'<td>–</td>':`<td style="${heat(x.p)}"><b>${f(x.p,0)}%</b>${x.w&&x.w.b?`<small class="${x.w.sure?'sure':''}">${icon(x.w.d)}D${x.w.d} ${f(x.w.p,0)}%</small>`:''}</td>`).join('')}</tr>`).join('');
+    L.filter(c=>!has(c)).forEach(c=>R+=info(c.l,c.k,c.d,unit(c)));
+    if(g==='Pre-steaming')R+='<tr><td>อุณหภูมิและแรงดันจริง</td><td>–</td><td colspan="4">ไม่มีข้อมูลในชีต</td></tr>';
+    o+=grp(g,t,W.map((_,i)=>q.map(x=>x.q[i])),R)});
+  $('ans').innerHTML=`<table class="mx per"><thead><tr><th>รายการ</th><th>เกณฑ์</th>${W.map(w=>`<th>${w.l}<br><small>${w.a===e?day(e):day(w.a)+' – '+day(e)} · ${f(w.R.length,0)} batch</small></th>`).join('')}</tr></thead><tbody>${o}</tbody></table>`;gbind('ans',answers);
 }
 function matrix(){
   const len=S.to-S.from+DAY,P=S.from-len>=ROWS[0].t?mine(span(S.from-len,S.from-DAY)):null,on=sel();let g='',h='';
-  CR.forEach(c=>{if(c.g!==g){g=c.g;h+=`<tr class="g"><td colspan="${5+DIGS.length}">${g}</td></tr>`}
+  CR.forEach(c=>{if(c.g!==g){g=c.g;h+=`<tr class="g"><td colspan="${5+DIGS.length}">${gbtn('m:'+g,g)}</td></tr>`}if(SHUT.has('m:'+g))return;
     const q=rate(A,c),lim=has(c),pr=P&&lim?rate(P,c).p:null,m=median(vals(A,c.k));
     h+=`<tr class="${c.k===S.crit?'on':''}"><td><button type="button" class="lnk" data-k="${c.k}" aria-pressed="${c.k===S.crit}">${c.l}</button></td><td>${rule(c)}${lim?unit(c):''}</td><td>${f(m,c.d)}${unit(c)}</td><td style="${lim?heat(q.p):''}">${lim?f(q.p,0)+(q.p==null?'':'%'):'–'}</td>${DIGS.map(d=>{const a=T.filter(r=>r.dig===d),x=rate(a,c);return`<td class="${on.includes(d)?'':'dim'}" style="${lim?heat(x.p):''}" title="${lim?`${x.b} จาก ${x.n} batch`:'ค่ากลาง'}">${lim?f(x.p,0)+(x.p==null?'':'%'):f(median(vals(a,c.k)),c.d)}</td>`}).join('')}<td>${pr==null||q.p==null?'–':sg(q.p-pr,0)+' จุด'}</td></tr>`});
   $('matrix').innerHTML=`<table class="mx"><thead><tr><th>รายการ</th><th>เกณฑ์</th><th>ค่ากลาง</th><th>${S.digs.length?'หม้อที่เลือก':'ทุกหม้อ'}</th>${DIGS.map(d=>`<th>${icon(d)}D${d}</th>`).join('')}<th>เทียบช่วงก่อน</th></tr></thead><tbody>${h}</tbody></table><p class="note">รายการที่ยังไม่กำหนดเกณฑ์แสดงค่ากลางแทน %</p>`;
-  $('matrix').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.crit=b.dataset.k;matrix();detail();$('detT').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
+  gbind('matrix',matrix);$('matrix').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.crit=b.dataset.k;const k=CARDS.find(x=>x.el.contains($('det'))).k;if(SHUT.delete(k)){keep();folds()}matrix();detail();$('detT').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
 }
 /* ---------- รายละเอียดของรายการที่เลือก ---------- */
 function detail(){
