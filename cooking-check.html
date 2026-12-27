@@ -79,7 +79,7 @@ h2.gap{margin-top:22px;font-size:14px}
 @media (max-width:1000px){.sdg{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,1fr)}.s7,.s5{grid-column:span 12}.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.sdg .sb{display:none}.sdg th,.sdg td{padding:6px 5px}main{padding:16px 12px 32px}.kpis{grid-template-columns:repeat(2,1fr)}.filters{position:static}.multi,.multi.three{grid-template-columns:1fr}.card{padding:14px 12px}h1{font-size:21px}.kpi .v{font-size:22px}}
 .mx td{text-align:center;padding:7px 8px}.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx tr.g td{font-weight:600;color:var(--ink-2);background:var(--surface-2);text-align:left;padding:5px 10px}.mx .dim{opacity:.4}.mx tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
-.per td small{color:var(--ink-3);margin-left:4px}.weak{color:var(--ink-3)}.per b{font-weight:600}
+.per td small{display:block;color:var(--ink-3)}.per td small.sure{color:inherit;font-weight:600}.per th small{font-weight:400}.per tr.g td+td{text-align:center}.per td:first-child{white-space:nowrap}.weak{color:var(--ink-3)}.per b{font-weight:600}
 .chip{display:inline-block;background:var(--surface-2);border-radius:6px;padding:1px 7px;margin:1px 4px 1px 0;font-size:12.5px}
 #bat td:last-child,#bat th:last-child{text-align:left;white-space:normal;min-width:340px}
 .gaps{margin:8px 0 0;padding-left:18px;color:var(--ink-2)}.gaps b{color:var(--ink);font-weight:600}.gaps li{margin:4px 0}
@@ -105,12 +105,11 @@ h2.gap{margin-top:22px;font-size:14px}
   <div id="app" hidden>
     <div class="kpis" id="kpis"></div>
     <div class="grid">
-      <section class="card find"><h2>คำตอบต่อคำถาม: อยู่ในมาตรฐานไหม</h2><p class="sub" id="ansSub"></p><ul id="ans"></ul></section>
+      <section class="card"><h2>คำตอบต่อคำถาม: อยู่ในมาตรฐานไหม</h2><p class="sub" id="ansSub"></p><div class="scroll" id="ans" style="margin-top:8px"></div>
+        <p class="note">% = สัดส่วน batch ที่หลุดเกณฑ์ · ใต้ % คือหม้อที่หลุดมากสุด ตัวเข้ม = สูงกว่าหม้ออื่นชัดเจนทางสถิติ ตัวจาง = batch น้อยหรือต่างกันไม่ชัด · ไม้สับแสดงค่าเฉลี่ยของทั้งโรง · ถือว่าอยู่ในมาตรฐานเมื่อทุกรายการหลุดเกณฑ์ไม่เกิน 5%</p></section>
       <section class="card"><h2>สัดส่วน batch ที่หลุดเกณฑ์</h2><p class="sub">กดชื่อรายการเพื่อดูรายละเอียดด้านล่าง · สีเข้มขึ้น = หลุดเกณฑ์มากขึ้น</p>
         <div class="scroll" id="matrix" style="margin-top:8px"></div>
         <details id="limBox"><summary>แก้เกณฑ์ที่ใช้คำนวณ</summary><p class="sub">ค่าเริ่มต้นมาจาก Cooking Logsheet และ Chip Quality Report · เว้นว่าง = ไม่กำหนด · ค่าที่แก้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p><div class="scroll" id="lims"></div><button type="button" id="limReset" style="margin-top:8px">กลับไปใช้ค่าเริ่มต้น</button></details></section>
-      <section class="card"><h2>หม้อที่หลุดเกณฑ์มากที่สุดในแต่ละรอบเวลา</h2><p class="sub" id="perSub"></p><div class="scroll" id="periods" style="margin-top:8px"></div>
-        <p class="note">ตัวหนา = สูงกว่าหม้ออื่นชัดเจนทางสถิติ · ตัวจาง = จำนวน batch ยังน้อยหรือต่างกันไม่ชัด อย่าเพิ่งสรุปว่าเป็นปัญหาของหม้อนั้น</p></section>
       <section class="card"><h2 id="detT"></h2><p class="sub" id="detSub"></p><div class="legend" id="detLg"></div><div id="det"></div>
         <div class="sdg"><div><h3 class="ch">แนวโน้มรายเดือน (% ที่หลุดเกณฑ์)</h3><div id="detM"></div></div><div><h3 class="ch">แยกตาม Digester และ Shift</h3><div class="scroll" id="detS"></div></div></div></section>
       <section class="card"><h2>LP steam ช่วง Pre-steaming</h2><p class="sub" id="stSub"></p><div class="scroll" id="stT" style="margin-top:8px"></div>
@@ -302,7 +301,7 @@ function render(){
   seg('dig',[[0,'ทุกหม้อ'],...DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`])],S.digs.length?S.digs:[0],toggleDig);
   $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(LAST());
   T=span(S.from,S.to);A=mine(T);
-  kpis();answers();matrix();periods();detail();steam();circ();factors();batches();chips();trends();
+  kpis();answers();matrix();detail();steam();circ();factors();batches();chips();trends();
   $('foot').textContent=`ที่มา: Cooking Logsheet, RM Wood-Yield และ Brown Stock Logsheet ในชีต Data Base Fiberline 1 ดึงสดทุกครั้งที่เปิดหน้า ข้อมูลเริ่ม ${dayY(ROWS[0].t)} · ไม่นำค่าที่เป็นไปไม่ได้หรือ batch ที่ยังไม่จบมาคิด ${f(DROP,0)} ค่า · `+(NORES?'ครั้งนี้ดึงชีต Weight ไม่ได้ น้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จึงหายไป ทำให้ % ค้างถังสูงกว่าจริงเล็กน้อย':`เติมน้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จากชีต Weight ${f(FILLED,0)} batch`);
 }
 const fails=r=>CR.filter(c=>has(c)&&bad(r[c.k],c));
@@ -314,19 +313,22 @@ function kpis(){
   $('kpis').innerHTML=[['Batch ในช่วงที่เลือก',f(s.n,0),'batch',p?`ช่วงก่อนหน้า ${f(p.n,0)} batch`:'ไม่มีช่วงก่อนหน้าให้เทียบ'],['ผ่านทุกเกณฑ์',f(s.ok,0),'%',cmp(s.ok,p?.ok,0,' จุด')],['เกณฑ์ที่หลุดเฉลี่ย',f(s.av,1),'ข้อ/batch',cmp(s.av,p?.av,1,'')],['Discharge หลุดเกณฑ์เวลา',f(s.dis,0),'%',cmp(s.dis,p?.dis,0,' จุด')],[`ค้างถังเกิน ${rc.hi==null?'–':f(rc.hi,0)} ton`,f(s.res,1),'%',cmp(s.res,p?.res,1,' จุด')],['Kappa CK เฉลี่ย (online)',f(s.k,2),'',cmp(s.k,p?.k,2,'')]]
     .map(([l,v,u,d])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div><div class="d">${d}</div></div>`).join('')}
 const rangeTxt=()=>`${dayY(S.from)}${S.to>S.from?' ถึง '+dayY(S.to):''}`,digTxt=()=>S.digs.length?S.digs.map(d=>'D'+d).join(', '):'ทุกหม้อ';
+/* ตารางคำตอบ: ทุกคำถาม × 4 รอบเวลา นับถอยจากวันล่าสุดที่ข้อมูลเต็มวัน */
 function answers(){
-  $('ansSub').textContent=`${digTxt()} · ${rangeTxt()} · ถือว่าอยู่ในมาตรฐานเมื่อหลุดเกณฑ์ไม่เกิน 5% ของ batch`;
-  const li=(t,ok,x)=>`<li><b>${t} ${ok==null?'':`<span class="st ${ok?'yes':'no'}">${ok?'✓ อยู่ในมาตรฐาน':'! หลุดมาตรฐาน'}</span>`}</b>${x}</li>`;
-  const one=(t,g,extra='')=>{const q=CR.filter(c=>c.g===g&&has(c)).map(c=>({c,...rate(A,c)})).filter(x=>x.n);if(!q.length)return li(t,null,'ไม่มีข้อมูลในช่วงนี้'+extra);
-    const parts=q.map(x=>{const w=S.digs.length===1?null:worst(A,x.c,sel());return`${x.c.l}: หลุดเกณฑ์ ${f(x.p,0)}%${w&&w.b?` ${w.sure?'มากสุดที่':'สูงสุด'} D${w.d} (${f(w.p,0)}%${w.sure?'':', ต่างจากหม้ออื่นไม่ชัด'})`:''}`});
-    return li(t,q.every(x=>x.p<=5),parts.join('<br>')+extra)};
-  const W=WOODR.filter(r=>r.t>=S.from&&r.t<=S.to),cq=CQ.filter(has).map(c=>({c,...rate(W,c),m:mean(vals(W,c.k))})).filter(x=>x.n),badq=cq.filter(x=>x.p>5);
-  const med=k=>median(vals(A,k));
-  $('ans').innerHTML=[
-    cq.length?li('คุณภาพไม้สับ',!badq.length,badq.length?badq.map(x=>`${x.c.l}: เฉลี่ย ${f(x.m,x.c.d)}% (เกณฑ์ ${rule(x.c)}%) หลุด ${x.b} จาก ${x.n} วัน`).join('<br>'):`ผ่านเกณฑ์ทั้ง ${cq.length} รายการใน ${cq[0].n} วันที่มีผลตรวจ`):li('คุณภาพไม้สับ',null,'ไม่มีผลตรวจในช่วงนี้'),
-    one('การเติมชิพ','เติมชิพ'),one('Pre-steaming','Pre-steaming','<br>อุณหภูมิและแรงดันจริง: ไม่มีข้อมูลในชีต'),
-    one('เวลาและอุณหภูมิต้ม','ต้มเยื่อ',`<br>อุณหภูมิสูงสุดเกินเป้า ${f(med('dT'),0)} °C และ H-factor เกินเป้า ${f(med('dH'),0)} (ค่ากลาง)`),
-    one('เวลาและปริมาณน้ำ Discharge','Discharge')].join('')}
+  const e=END(),D=sel(),W=PER.map(([,l,n])=>{const a=Math.max(ROWS[0].t,e-(n-1)*DAY);return{l,a,R:mine(span(a,e)),C:WOODR.filter(r=>r.t>=a&&r.t<=e)}});
+  $('ansSub').textContent=`${digTxt()}${S.shift?' · Shift '+S.shift:''} · นับย้อนหลังจาก ${dayY(e)} (วันล่าสุดที่ข้อมูลเต็มวัน) ไม่ขึ้นกับช่วงวันที่ที่เลือกด้านบน`;
+  const st=q=>{const v=q.filter(x=>x.n);return!v.length?'<td>–</td>':`<td><span class="st ${v.every(x=>x.p<=5)?'yes':'no'}">${v.every(x=>x.p<=5)?'✓ อยู่ในมาตรฐาน':'! หลุดมาตรฐาน'}</span></td>`};
+  const grp=(t,L)=>`<tr class="g"><td colspan="2">${t}</td>${L.map(st).join('')}</tr>`;
+  const cq=CQ.filter(has),chip=cq.map(c=>({c,q:W.map(w=>({...rate(w.C,c),m:mean(vals(w.C,c.k))}))}));
+  let o=grp('คุณภาพไม้สับ',W.map((_,i)=>chip.map(x=>x.q[i])))+chip.map(({c,q})=>`<tr><td>${c.l}</td><td>${rule(c)}${unit(c)}</td>${q.map(x=>x.n?`<td style="${heat(x.p)}"><b>${f(x.m,c.d)}%</b><small>หลุด ${x.b}/${x.n} วัน</small></td>`:'<td>–</td>').join('')}</tr>`).join('');
+  const info=(t,k,d,u)=>`<tr><td>${t}</td><td>ยังไม่กำหนด</td>${W.map(w=>{const m=median(vals(w.R,k));return`<td>${m==null?'–':sg(m,d)+u}<small>ค่ากลาง</small></td>`}).join('')}</tr>`;
+  [['การเติมชิพ','เติมชิพ'],['Pre-steaming','Pre-steaming'],['เวลาและอุณหภูมิต้ม','ต้มเยื่อ'],['Displacement','Displacement'],['เวลาและปริมาณน้ำ Discharge','Discharge']].forEach(([t,g])=>{
+    const L=CR.filter(c=>c.g===g),q=L.filter(has).map(c=>({c,q:W.map(w=>({...rate(w.R,c),w:D.length>1?worst(w.R,c,D):null}))}));
+    o+=grp(t,W.map((_,i)=>q.map(x=>x.q[i])))+q.map(({c,q})=>`<tr><td>${c.l}</td><td>${rule(c)}${unit(c)}</td>${q.map(x=>!x.n?'<td>–</td>':`<td style="${heat(x.p)}"><b>${f(x.p,0)}%</b>${x.w&&x.w.b?`<small class="${x.w.sure?'sure':''}">${icon(x.w.d)}D${x.w.d} ${f(x.w.p,0)}%</small>`:''}</td>`).join('')}</tr>`).join('');
+    L.filter(c=>!has(c)).forEach(c=>o+=info(c.l,c.k,c.d,unit(c)));
+    if(g==='Pre-steaming')o+='<tr><td>อุณหภูมิและแรงดันจริง</td><td>–</td><td colspan="4">ไม่มีข้อมูลในชีต</td></tr>'});
+  $('ans').innerHTML=`<table class="mx per"><thead><tr><th>รายการ</th><th>เกณฑ์</th>${W.map(w=>`<th>${w.l}<br><small>${w.a===e?day(e):day(w.a)+' – '+day(e)} · ${f(w.R.length,0)} batch</small></th>`).join('')}</tr></thead><tbody>${o}</tbody></table>`;
+}
 function matrix(){
   const len=S.to-S.from+DAY,P=S.from-len>=ROWS[0].t?mine(span(S.from-len,S.from-DAY)):null,on=sel();let g='',h='';
   CR.forEach(c=>{if(c.g!==g){g=c.g;h+=`<tr class="g"><td colspan="${5+DIGS.length}">${g}</td></tr>`}
@@ -335,10 +337,6 @@ function matrix(){
   $('matrix').innerHTML=`<table class="mx"><thead><tr><th>รายการ</th><th>เกณฑ์</th><th>ค่ากลาง</th><th>${S.digs.length?'หม้อที่เลือก':'ทุกหม้อ'}</th>${DIGS.map(d=>`<th>${icon(d)}D${d}</th>`).join('')}<th>เทียบช่วงก่อน</th></tr></thead><tbody>${h}</tbody></table><p class="note">รายการที่ยังไม่กำหนดเกณฑ์แสดงค่ากลางแทน %</p>`;
   $('matrix').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.crit=b.dataset.k;matrix();detail();$('detT').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
 }
-function periods(){
-  const e=END(),R=PER.map(([,l,n])=>[l,span(Math.max(ROWS[0].t,e-(n-1)*DAY),e)]);
-  $('perSub').textContent=`นับย้อนหลังจาก ${dayY(e)} (วันล่าสุดที่ข้อมูลเต็มวัน) เทียบทุกหม้อเสมอ${S.shift?' · Shift '+S.shift:''}`;
-  $('periods').innerHTML=`<table class="per"><thead><tr><th>รายการ</th>${R.map(([l,a])=>`<th style="text-align:left">${l} <small>(${f(a.length,0)} batch)</small></th>`).join('')}</tr></thead><tbody>${CR.filter(has).map(c=>`<tr><td>${c.l}</td>${R.map(([,a])=>{const w=worst(a,c);return`<td style="text-align:left">${!w?'–':!w.b?'<span class="weak">ไม่มีหม้อที่หลุดเกณฑ์</span>':`<span class="${w.sure?'':'weak'}">${icon(w.d)}${w.sure?'<b>':''}D${w.d} ${f(w.p,0)}%${w.sure?'</b>':''}</span><small>ทุกหม้อ ${f(w.all,0)}%</small>`}</td>`}).join('')}</tr>`).join('')}</tbody></table>`}
 /* ---------- รายละเอียดของรายการที่เลือก ---------- */
 function detail(){
   const c=CR.find(x=>x.k===S.crit),R=A.filter(r=>r[c.k]!=null),D=sel(),el=$('det');
