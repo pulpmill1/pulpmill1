@@ -113,6 +113,10 @@ h2.gap{margin-top:22px;font-size:14px}
         <p class="note">ตัวหนา = สูงกว่าหม้ออื่นชัดเจนทางสถิติ · ตัวจาง = จำนวน batch ยังน้อยหรือต่างกันไม่ชัด อย่าเพิ่งสรุปว่าเป็นปัญหาของหม้อนั้น</p></section>
       <section class="card"><h2 id="detT"></h2><p class="sub" id="detSub"></p><div class="legend" id="detLg"></div><div id="det"></div>
         <div class="sdg"><div><h3 class="ch">แนวโน้มรายเดือน (% ที่หลุดเกณฑ์)</h3><div id="detM"></div></div><div><h3 class="ch">แยกตาม Digester และ Shift</h3><div class="scroll" id="detS"></div></div></div></section>
+      <section class="card"><h2>LP steam ช่วง Pre-steaming</h2><p class="sub" id="stSub"></p><div class="scroll" id="stT" style="margin-top:8px"></div>
+        <div class="legend" id="stLg"></div><div class="sdg" id="stC"></div>
+        <h3 class="ch">Flow ที่วัดหน้างาน (แจ้ง 27 ธ.ค. 2026)</h3><div class="scroll" id="stF"></div>
+        <p class="note">ใช้ flow meter ตัวเดียวกันทุกหม้อ เป็นค่าคงที่ ไม่อัปเดตตามชีต · Steam โดยประมาณ = flow หน้างาน × เวลา PST เฉลี่ยของช่วงที่เลือก · LP steam ในตารางบนมาจาก Cooking Logsheet · ชีตไม่มีค่า flow, % เปิด valve และแรงดัน header ราย batch จึงยังแยกไม่ได้ว่าเวลาที่เปลี่ยนมาจาก valve หรือจากการเดินเครื่อง</p></section>
       <section class="card"><h2>อะไรต่างไปใน batch ที่ผิดปกติ</h2><p class="sub">เทียบกับ batch ปกติของหม้อเดียวกันในเดือนเดียวกัน</p>
         <div class="opts"><div class="seg" id="out" role="group" aria-label="ผลที่สนใจ"></div></div><p class="sub" id="facSub" style="margin-top:8px"></p><div class="scroll" id="fac"></div>
         <p class="note">เป็นความสัมพันธ์ ไม่ใช่สาเหตุที่พิสูจน์แล้ว ใช้เลือกว่าควรไปตรวจอะไรก่อน</p></section>
@@ -137,11 +141,13 @@ h2.gap{margin-top:22px;font-size:14px}
 /* ---------- แหล่งข้อมูล ---------- */
 const DB='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=';
 /* Cooking Logsheet: ลำดับใน KEYS ต้องตรงกับลำดับคอลัมน์ใน select */
-const COOK=DB+'937055806&tq='+encodeURIComponent('select D,E,F,G,H,M,T,X,AA,AD,AJ,AP,BO,BS,BT,BV,`BY`,BZ,CI,CK,CL,CW,CX,CY,CZ,DA,DE,DF where AA is not null');
-const KEYS='date,no,acc,shift,dig,fill,pack,surge,gt,bdt,pst,hl,ea,hc,ttgt,tmax,htgt,h,dplT,dplQ,dplW,dis,disW,lvl,dil,con,res,kappa'.split(',');
-const TIME=new Set(['fill','pst','hl','hc','dplT','dis','disW']);
+const COOK=DB+'937055806&tq='+encodeURIComponent('select D,E,F,G,H,M,T,X,AA,AD,AJ,AP,BO,BS,BT,BV,`BY`,BZ,CI,CK,CL,CW,CX,CY,CZ,DA,DE,DF,S,AH,AI where AA is not null');
+const KEYS='date,no,acc,shift,dig,fill,pack,surge,gt,bdt,pst,hl,ea,hc,ttgt,tmax,htgt,h,dplT,dplQ,dplW,dis,disW,lvl,dil,con,res,kappa,lp,pstT,phtT'.split(',');
+const TIME=new Set(['fill','pst','hl','hc','dplT','dis','disW','pstT','phtT']);
 /* ค่านอกช่วงนี้ = บันทึกผิดหรือ batch ยังไม่จบ ไม่นำมาคิด */
-const OK={fill:[5,120],pack:[.5,2],surge:[0,110],gt:[50,200],bdt:[20,100],pst:[5,90],hl:[15,120],ea:[10,20],hc:[30,240],tmax:[130,180],h:[300,900],htgt:[200,900],dplT:[20,150],dplQ:[150,500],dplW:[200,450],dis:[5,90],disW:[0,240],lvl:[0,110],dil:[20,600],con:[1,15],res:[-50,50],kappa:[5,40]};
+const OK={fill:[5,120],pack:[.5,2],surge:[0,110],gt:[50,200],bdt:[20,100],pst:[5,90],hl:[15,120],ea:[10,20],hc:[30,240],tmax:[130,180],h:[300,900],htgt:[200,900],dplT:[20,150],dplQ:[150,500],dplW:[200,450],dis:[5,90],disW:[0,240],lvl:[0,110],dil:[20,600],con:[1,15],res:[-50,50],kappa:[5,40],lp:[1,25],pstT:[1,60],phtT:[1,60]};
+/* LP steam ที่ก้นหม้อ วัดหน้างาน แจ้งเมื่อ 27/12/2026 ด้วย flow meter ตัวเดียวกันทุกหม้อ: [CO %, kg/s ต่ำสุด, kg/s สูงสุด] */
+const FIELD={1:[45,5.2,5.3],2:[45,3.5,3.8],3:[45,4.5,4.7],4:[45,2.7,2.9],5:[45,3.8,4]};
 /* RM Wood-Yield: คุณภาพไม้สับและ reject รายวัน */
 const WOOD=DB+'632351488&tq='+encodeURIComponent('select B,BG,BI,BK,BM,BO,BP,BQ,BR,CS');
 const BROWN=DB+'1668226684&tq='+encodeURIComponent('select C,AC where AC is not null');
@@ -290,7 +296,7 @@ function render(){
   seg('dig',[[0,'ทุกหม้อ'],...DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`])],S.digs.length?S.digs:[0],toggleDig);
   $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(LAST());
   T=span(S.from,S.to);A=mine(T);
-  kpis();answers();matrix();periods();detail();factors();batches();chips();trends();
+  kpis();answers();matrix();periods();detail();steam();factors();batches();chips();trends();
   $('foot').textContent=`ที่มา: Cooking Logsheet, RM Wood-Yield และ Brown Stock Logsheet ในชีต Data Base Fiberline 1 ดึงสดทุกครั้งที่เปิดหน้า ข้อมูลเริ่ม ${dayY(ROWS[0].t)} · ไม่นำค่าที่เป็นไปไม่ได้หรือ batch ที่ยังไม่จบมาคิด ${f(DROP,0)} ค่า · `+(NORES?'ครั้งนี้ดึงชีต Weight ไม่ได้ น้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จึงหายไป ทำให้ % ค้างถังสูงกว่าจริงเล็กน้อย':`เติมน้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จากชีต Weight ${f(FILLED,0)} batch`);
 }
 const fails=r=>CR.filter(c=>has(c)&&bad(r[c.k],c));
@@ -351,8 +357,27 @@ function detail(){
   const cell=a=>{const x=rate(a,c);return L?`<td style="${heat(x.p)}">${f(x.p,0)}${x.p==null?'':'%'} <small>(${x.b}/${x.n})</small></td>`:`<td>${f(median(vals(a,c.k)),c.d)}</td>`};
   $('detS').innerHTML=`<table class="mx"><thead><tr><th>Digester</th><th>Shift M</th><th>Shift N</th><th>รวม</th></tr></thead><tbody>${D.map(d=>{const a=A.filter(r=>r.dig===d);return`<tr><td>${icon(d)}D${d}</td>${cell(a.filter(r=>r.shift==='M'))}${cell(a.filter(r=>r.shift==='N'))}${cell(a)}</tr>`}).join('')}${D.length>1?`<tr><td><b>รวม</b></td>${cell(A.filter(r=>r.shift==='M'))}${cell(A.filter(r=>r.shift==='N'))}${cell(A)}</tr>`:''}</tbody></table>`;
 }
+/* ---------- LP steam ---------- */
+function steam(){
+  const D=sel(),B0=S.from-90*DAY,B=span(B0,S.from-DAY),dk=new Map();
+  group(T.filter(r=>r.kappa!=null),r=>r.t).forEach(g=>g.forEach(r=>{const o=g.filter(x=>x.dig!==r.dig).map(x=>x.kappa);if(o.length>=8)dk.set(r,r.kappa-mean(o))}));
+  $('stSub').textContent=`${digTxt()} · ${rangeTxt()} · เทียบกับ 90 วันก่อนช่วงที่เลือก`;
+  const Q=D.map(d=>{const a=T.filter(r=>r.dig===d),b=B.filter(r=>r.dig===d),p=vals(a,'pstT'),q=vals(b,'pstT'),k=a.filter(r=>dk.has(r)).map(r=>dk.get(r));
+    const ch=p.length&&q.length>=20?mean(p)-mean(q):null,se=p.length>1&&q.length>1?Math.sqrt(sd(p)**2/p.length+sd(q)**2/q.length):null,sw=a.filter(r=>r.lp!=null&&r.bdt).map(r=>r.lp*1000/r.bdt);
+    /* แจ้งเตือนเมื่อเปลี่ยนอย่างน้อย 1.5 นาทีและเกินความแกว่งปกติ */
+    const F=FIELD[d],m=mean(p);return{d,n:a.length,m,ch,sig:ch!=null&&p.length>=10&&se>0&&Math.abs(ch)>=1.5&&Math.abs(ch)/se>2.6,pht:mean(vals(a,'phtT')),lp:mean(vals(a,'lp')),lps:vals(a,'lp').length>1?sd(vals(a,'lp')):null,sw:mean(sw),k:mean(k),ke:k.length>1?1.96*sd(k)/Math.sqrt(k.length):null,F,est:m==null?null:(F[1]+F[2])/2*m*60/1000}});
+  $('stT').innerHTML=`<table><thead><tr>${['Digester','Batch','เวลา PST','เทียบ 90 วันก่อน','เวลา PHT','LP steam (ton/batch)','SD','kg steam/Bdt','Kappa เทียบหม้ออื่นวันเดียวกัน'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${Q.map(q=>`<tr><td>${icon(q.d)}D${q.d}</td><td>${f(q.n,0)}</td><td><b>${f(q.m,1)}</b> นาที</td><td>${q.ch==null?'–':q.sig?`<span class="${q.ch>0?'bad':''}"><b>${sg(q.ch,1)}</b> นาที ${q.ch>0?'นานขึ้น':'สั้นลง'}</span>`:sg(q.ch,1)+' นาที'}</td><td>${f(q.pht,1)} นาที</td><td><b>${f(q.lp,1)}</b></td><td>${f(q.lps,1)}</td><td>${f(q.sw,0)}</td><td>${sg(q.k,2)}${q.ke==null?'':' ± '+f(q.ke,2)}</td></tr>`).join('')}</tbody></table>`;
+  /* ช่วงสั้นดูรายวัน ช่วงกลางรายสัปดาห์นับถอยจากวันสุดท้าย ช่วงยาวรายเดือน */
+  const nd=Math.round((S.to-S.from)/DAY)+1,md=nd<=14?'รายวัน':nd<=120?'รายสัปดาห์':'รายเดือน',key=nd<=14?r=>r.t:nd<=120?r=>Math.max(S.from,S.to-(Math.floor((S.to-r.t)/(7*DAY))*7+6)*DAY):r=>{const d=new Date(r.t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)};
+  const P=[...group(A,key)].sort((a,b)=>a[0]-b[0]).map(([x,g])=>{const o={x,short:nd>120?MTH[new Date(x).getUTCMonth()]:day(x),n:g.length};D.forEach(d=>{const a=g.filter(r=>r.dig===d);o['p'+d]=mean(vals(a,'pstT'));o['s'+d]=mean(vals(a,'lp'))});return o});
+  $('stLg').innerHTML=D.map(d=>`<span><i class="ln" style="border-color:var(--d${d})"></i>D${d}</span>`).join('');
+  $('stC').innerHTML=[['เวลา PST เฉลี่ย (นาที)','p',1],['LP steam เฉลี่ย (ton/batch)','s',1]].map(([t])=>`<div><h3 class="ch">${t}</h3><p class="sub">${md}</p><div></div></div>`).join('');
+  [['p','นาที','เวลา PST'],['s','ton','LP steam']].forEach(([k,u,l],i)=>{const el=$('stC').children[i].lastChild;if(P.length<2){el.innerHTML='<p class="note">เลือกช่วงเวลายาวขึ้นเพื่อดูแนวโน้ม</p>';return}
+    line(el,{h:210,dec:0,pts:P,lines:D.map(d=>({k:k+d,color:`var(--d${d})`})),aria:l+' ราย Digester',tip:p=>`<b>${nd>14&&nd<=120?'สัปดาห์เริ่ม ':''}${nd>120?p.short+' '+new Date(p.x).getUTCFullYear():dayY(p.x)}</b><br>`+D.map(d=>`${icon(d)}D${d} ${f(p[k+d],1)} ${u}`).join('<br>')})});
+  $('stF').innerHTML=`<table><thead><tr>${['Digester','CO ช่วง PST','Flow หน้างาน (kg/s)','เทียบ D1','Steam ช่วง PST โดยประมาณ (ton)'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${Q.map(q=>{const p=(q.F[1]+q.F[2])/(FIELD[1][1]+FIELD[1][2])*100;return`<tr><td>${icon(q.d)}D${q.d}</td><td>${q.F[0]}%</td><td>${f(q.F[1],1)}–${f(q.F[2],1)}</td><td>${f(p,0)}%</td><td>${f(q.est,1)}</td></tr>`}).join('')}</tbody></table>`;
+}
 /* ---------- ปัจจัยที่ต่างไป ---------- */
-const FA=[['prev','น้ำหนักค้างจาก batch ก่อน','ton',1],['fill','เวลาเติมชิพ','นาที',0],['surge','Surge bin level','%',0],['pack','Packing degree','',2],['gt','น้ำหนักไม้สับ','GT',1],['pst','เวลา PST + PHT','นาที',0],['hl','เวลาเติม Hot liquor','นาที',0],['ea','EA charge','ton',2],['hc','เวลา Heat & Cook','นาที',0],['tmax','อุณหภูมิสูงสุด','°C',0],['h','H-factor จริง','',0],['dplT','เวลา Displacement','นาที',0],['dplQ','ปริมาณ DPL','m³',0],['dplW','น้ำหนักหลัง DPL 5 m³','ton',0],['disW','เวลารอ Discharge','นาที',0],['lvl','ระดับถังก่อน Discharge','%',0],['dil','น้ำ Dilution','m³',0],['dis','เวลา Discharge','นาที',0],['res','น้ำหนักหลัง Discharge','ton',1]];
+const FA=[['prev','น้ำหนักค้างจาก batch ก่อน','ton',1],['fill','เวลาเติมชิพ','นาที',0],['surge','Surge bin level','%',0],['pack','Packing degree','',2],['gt','น้ำหนักไม้สับ','GT',1],['pst','เวลา PST + PHT','นาที',0],['lp','LP steam','ton',1],['hl','เวลาเติม Hot liquor','นาที',0],['ea','EA charge','ton',2],['hc','เวลา Heat & Cook','นาที',0],['tmax','อุณหภูมิสูงสุด','°C',0],['h','H-factor จริง','',0],['dplT','เวลา Displacement','นาที',0],['dplQ','ปริมาณ DPL','m³',0],['dplW','น้ำหนักหลัง DPL 5 m³','ton',0],['disW','เวลารอ Discharge','นาที',0],['lvl','ระดับถังก่อน Discharge','%',0],['dil','น้ำ Dilution','m³',0],['dis','เวลา Discharge','นาที',0],['res','น้ำหนักหลัง Discharge','ton',1]];
 /* ใช้เฉพาะปัจจัยที่เกิดก่อนหรือพร้อมผลนั้น: stop = ปัจจัยตัวแรกที่เกิดหลังผล */
 const OUT={res:{l:'ค้างถังเกินเกณฑ์',stop:'res',f:()=>{const c=CR.find(x=>x.k==='res');return c.hi==null?null:r=>r.res==null?null:r.res>c.hi}},
   dis:{l:'Discharge นานเกินเกณฑ์',stop:'dis',f:()=>{const c=CR.find(x=>x.k==='dis');return c.hi==null?null:r=>r.dis==null?null:r.dis>c.hi}},
@@ -380,7 +405,7 @@ function batches(){
   $('batSub').textContent=`${f(SHOWN.length,0)} จาก ${f(A.length,0)} batch หลุดอย่างน้อย 1 เกณฑ์${SHOWN.length>200?' · ตารางแสดง 200 รายการแรก ไฟล์ CSV มีครบทุกรายการ':''}`;
   $('bat').innerHTML=V.length?`<table><thead><tr>${['วันที่','Cooking No.','ACC.','Shift','Digester','Kappa','หลุด (ข้อ)','รายการที่หลุดเกณฑ์'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${V.map(({r,F})=>`<tr><td>${dayY(r.t)}</td><td>${esc(r.no)}</td><td>${r.acc??'–'}</td><td>${esc(r.shift)}</td><td>${icon(r.dig)}D${r.dig}</td><td>${f(r.kappa,2)}</td><td><b>${F.length}</b></td><td>${F.map(c=>`<span class="chip">${c.l} ${f(r[c.k],c.d)}${unit(c)}</span>`).join('')}</td></tr>`).join('')}</tbody></table>`:'<p class="note">ไม่มี batch ที่หลุดเกณฑ์ในช่วงนี้</p>'}
 $('csv').onclick=()=>{const q=v=>{let s=v==null?'':String(v);if(/^[=+@]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},K=CR.map(c=>c.k);
-  const t=[['date','cooking_no','acc','shift','digester','fail_count','fail_items',...K,'kappa','packing_degree','chip_gt','ea_ton','h_factor'].join(','),...SHOWN.map(({r,F})=>[iso(r.t),r.no,r.acc,r.shift,r.dig,F.length,F.map(c=>c.l).join('; '),...K.map(k=>r[k]),r.kappa,r.pack,r.gt,r.ea,r.h].map(q).join(','))].join('\r\n');
+  const t=[['date','cooking_no','acc','shift','digester','fail_count','fail_items',...K,'kappa','packing_degree','chip_gt','ea_ton','h_factor','pst_min','pht_min','lp_steam_ton'].join(','),...SHOWN.map(({r,F})=>[iso(r.t),r.no,r.acc,r.shift,r.dig,F.length,F.map(c=>c.l).join('; '),...K.map(k=>r[k]),r.kappa,r.pack,r.gt,r.ea,r.h,r.pstT,r.phtT,r.lp].map(q).join(','))].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download=`cooking-check-${iso(S.from)}-${iso(S.to)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 /* ---------- ไม้สับ, reject, Kappa ---------- */
 function chips(){
