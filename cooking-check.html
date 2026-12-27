@@ -79,7 +79,7 @@ h2.gap{margin-top:22px;font-size:14px}
 @media (max-width:1000px){.sdg{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(3,1fr)}.s7,.s5{grid-column:span 12}.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.sdg .sb{display:none}.sdg th,.sdg td{padding:6px 5px}main{padding:16px 12px 32px}.kpis{grid-template-columns:repeat(2,1fr)}.filters{position:static}.multi,.multi.three{grid-template-columns:1fr}.card{padding:14px 12px}h1{font-size:21px}.kpi .v{font-size:22px}}
 .mx td{text-align:center;padding:7px 8px}.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.mx tr.g td{font-weight:600;color:var(--ink-2);background:var(--surface-2);text-align:left;padding:5px 10px}.mx .dim{opacity:.4}.mx tr.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
-.per td small{color:var(--ink-3);margin-left:4px}.per .weak{color:var(--ink-3)}.per b{font-weight:600}
+.per td small{color:var(--ink-3);margin-left:4px}.weak{color:var(--ink-3)}.per b{font-weight:600}
 .chip{display:inline-block;background:var(--surface-2);border-radius:6px;padding:1px 7px;margin:1px 4px 1px 0;font-size:12.5px}
 #bat td:last-child,#bat th:last-child{text-align:left;white-space:normal;min-width:340px}
 .gaps{margin:8px 0 0;padding-left:18px;color:var(--ink-2)}.gaps b{color:var(--ink);font-weight:600}.gaps li{margin:4px 0}
@@ -117,6 +117,10 @@ h2.gap{margin-top:22px;font-size:14px}
         <div class="legend" id="stLg"></div><div class="sdg" id="stC"></div>
         <h3 class="ch">Flow ที่วัดหน้างาน (แจ้ง 27 ธ.ค. 2026)</h3><div class="scroll" id="stF"></div>
         <p class="note">ใช้ flow meter ตัวเดียวกันทุกหม้อ เป็นค่าคงที่ ไม่อัปเดตตามชีต · Steam โดยประมาณ = flow หน้างาน × เวลา PST เฉลี่ยของช่วงที่เลือก · LP steam ในตารางบนมาจาก Cooking Logsheet · ชีตไม่มีค่า flow, % เปิด valve และแรงดัน header ราย batch จึงยังแยกไม่ได้ว่าเวลาที่เปลี่ยนมาจาก valve หรือจากการเดินเครื่อง</p></section>
+      <section class="card"><h2>Temp. after circulation เริ่มต้น กับ Kappa สูง</h2><p class="sub" id="tcSub"></p>
+        <div class="sdg"><div><h3 class="ch">โอกาสพบ Kappa > 15 ตาม Temp เริ่มต้น</h3><div class="scroll" id="tcA"></div>
+        <h3 class="ch">เยื่อที่ค้างจาก batch ก่อน กับ Temp เริ่มต้น</h3><div class="scroll" id="tcC"></div></div><div><h3 class="ch">แยกตาม Digester</h3><div class="scroll" id="tcB"></div></div></div>
+        <p class="note">ตัวจาง = น้อยกว่า 20 batch อย่าเพิ่งสรุป · ใช้ Kappa online ควรยืนยันด้วย Kappa Lab · เป็นความสัมพันธ์ ไม่ใช่สาเหตุที่พิสูจน์แล้ว</p></section>
       <section class="card"><h2>อะไรต่างไปใน batch ที่ผิดปกติ</h2><p class="sub">เทียบกับ batch ปกติของหม้อเดียวกันในเดือนเดียวกัน</p>
         <div class="opts"><div class="seg" id="out" role="group" aria-label="ผลที่สนใจ"></div></div><p class="sub" id="facSub" style="margin-top:8px"></p><div class="scroll" id="fac"></div>
         <p class="note">เป็นความสัมพันธ์ ไม่ใช่สาเหตุที่พิสูจน์แล้ว ใช้เลือกว่าควรไปตรวจอะไรก่อน</p></section>
@@ -141,11 +145,11 @@ h2.gap{margin-top:22px;font-size:14px}
 /* ---------- แหล่งข้อมูล ---------- */
 const DB='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=';
 /* Cooking Logsheet: ลำดับใน KEYS ต้องตรงกับลำดับคอลัมน์ใน select */
-const COOK=DB+'937055806&tq='+encodeURIComponent('select D,E,F,G,H,M,T,X,AA,AD,AJ,AP,BO,BS,BT,BV,`BY`,BZ,CI,CK,CL,CW,CX,CY,CZ,DA,DE,DF,S,AH,AI where AA is not null');
-const KEYS='date,no,acc,shift,dig,fill,pack,surge,gt,bdt,pst,hl,ea,hc,ttgt,tmax,htgt,h,dplT,dplQ,dplW,dis,disW,lvl,dil,con,res,kappa,lp,pstT,phtT'.split(',');
+const COOK=DB+'937055806&tq='+encodeURIComponent('select D,E,F,G,H,M,T,X,AA,AD,AJ,AP,BO,BS,BT,BV,`BY`,BZ,CI,CK,CL,CW,CX,CY,CZ,DA,DE,DF,S,AH,AI,BU where AA is not null');
+const KEYS='date,no,acc,shift,dig,fill,pack,surge,gt,bdt,pst,hl,ea,hc,ttgt,tmax,htgt,h,dplT,dplQ,dplW,dis,disW,lvl,dil,con,res,kappa,lp,pstT,phtT,t0'.split(',');
 const TIME=new Set(['fill','pst','hl','hc','dplT','dis','disW','pstT','phtT']);
 /* ค่านอกช่วงนี้ = บันทึกผิดหรือ batch ยังไม่จบ ไม่นำมาคิด */
-const OK={fill:[5,120],pack:[.5,2],surge:[0,110],gt:[50,200],bdt:[20,100],pst:[5,90],hl:[15,120],ea:[10,20],hc:[30,240],tmax:[130,180],h:[300,900],htgt:[200,900],dplT:[20,150],dplQ:[150,500],dplW:[200,450],dis:[5,90],disW:[0,240],lvl:[0,110],dil:[20,600],con:[1,15],res:[-50,50],kappa:[5,40],lp:[1,25],pstT:[1,60],phtT:[1,60]};
+const OK={fill:[5,120],pack:[.5,2],surge:[0,110],gt:[50,200],bdt:[20,100],pst:[5,90],hl:[15,120],ea:[10,20],hc:[30,240],tmax:[130,180],h:[300,900],htgt:[200,900],dplT:[20,150],dplQ:[150,500],dplW:[200,450],dis:[5,90],disW:[0,240],lvl:[0,110],dil:[20,600],con:[1,15],res:[-50,50],kappa:[5,40],lp:[1,25],pstT:[1,60],phtT:[1,60],t0:[120,175]};
 /* LP steam ที่ก้นหม้อ วัดหน้างาน แจ้งเมื่อ 27/12/2026 ด้วย flow meter ตัวเดียวกันทุกหม้อ: [CO %, kg/s ต่ำสุด, kg/s สูงสุด] */
 const FIELD={1:[45,5.2,5.3],2:[45,3.5,3.8],3:[45,4.5,4.7],4:[45,2.7,2.9],5:[45,3.8,4]};
 /* RM Wood-Yield: คุณภาพไม้สับและ reject รายวัน */
@@ -160,6 +164,8 @@ const CR=[
   {k:'surge',g:'เติมชิพ',l:'Surge bin level ก่อนเติม',u:'%',d:0,lo:80},
   {k:'pst',g:'Pre-steaming',l:'เวลา PST + PHT',u:'นาที',d:0,lo:16,hi:24},
   {k:'hl',g:'ต้มเยื่อ',l:'เวลาเติม Hot liquor',u:'นาที',d:0,hi:45},
+  /* 150 °C = Target cook temp ในชีต และเป็นจุดที่สัดส่วน Kappa สูงเพิ่มชัดในข้อมูลปี 2026 */
+  {k:'t0',g:'ต้มเยื่อ',l:'Temp. after circulation เริ่มต้น',u:'°C',d:0,lo:150},
   {k:'hc',g:'ต้มเยื่อ',l:'เวลา Heat & Cook',u:'นาที',d:0,hi:95},
   {k:'dT',g:'ต้มเยื่อ',l:'อุณหภูมิสูงสุด − เป้า',u:'°C',d:0},
   {k:'dH',g:'ต้มเยื่อ',l:'H-factor จริง − เป้า',u:'',d:0},
@@ -296,7 +302,7 @@ function render(){
   seg('dig',[[0,'ทุกหม้อ'],...DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`])],S.digs.length?S.digs:[0],toggleDig);
   $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(LAST());
   T=span(S.from,S.to);A=mine(T);
-  kpis();answers();matrix();periods();detail();steam();factors();batches();chips();trends();
+  kpis();answers();matrix();periods();detail();steam();circ();factors();batches();chips();trends();
   $('foot').textContent=`ที่มา: Cooking Logsheet, RM Wood-Yield และ Brown Stock Logsheet ในชีต Data Base Fiberline 1 ดึงสดทุกครั้งที่เปิดหน้า ข้อมูลเริ่ม ${dayY(ROWS[0].t)} · ไม่นำค่าที่เป็นไปไม่ได้หรือ batch ที่ยังไม่จบมาคิด ${f(DROP,0)} ค่า · `+(NORES?'ครั้งนี้ดึงชีต Weight ไม่ได้ น้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จึงหายไป ทำให้ % ค้างถังสูงกว่าจริงเล็กน้อย':`เติมน้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จากชีต Weight ${f(FILLED,0)} batch`);
 }
 const fails=r=>CR.filter(c=>has(c)&&bad(r[c.k],c));
@@ -376,12 +382,27 @@ function steam(){
     line(el,{h:210,dec:0,pts:P,lines:D.map(d=>({k:k+d,color:`var(--d${d})`})),aria:l+' ราย Digester',tip:p=>`<b>${nd>14&&nd<=120?'สัปดาห์เริ่ม ':''}${nd>120?p.short+' '+new Date(p.x).getUTCFullYear():dayY(p.x)}</b><br>`+D.map(d=>`${icon(d)}D${d} ${f(p[k+d],1)} ${u}`).join('<br>')})});
   $('stF').innerHTML=`<table><thead><tr>${['Digester','CO ช่วง PST','Flow หน้างาน (kg/s)','เทียบ D1','Steam ช่วง PST โดยประมาณ (ton)'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${Q.map(q=>{const p=(q.F[1]+q.F[2])/(FIELD[1][1]+FIELD[1][2])*100;return`<tr><td>${icon(q.d)}D${q.d}</td><td>${q.F[0]}%</td><td>${f(q.F[1],1)}–${f(q.F[2],1)}</td><td>${f(p,0)}%</td><td>${f(q.est,1)}</td></tr>`}).join('')}</tbody></table>`;
 }
+/* ---------- Temp. after circulation เริ่มต้น กับ Kappa สูง ---------- */
+function circ(){
+  const c=CR.find(x=>x.k==='t0'),K=A.filter(r=>r.t0!=null&&r.kappa!=null),lim=c.lo,hk=a=>a.filter(r=>r.kappa>KH).length;
+  const pc=(b,n)=>n?`${n<20?'<span class="weak">':''}${f(b/n*100,1)}% <small>(${b}/${n})</small>${n<20?'</span>':''}`:'–';
+  $('tcSub').textContent=`${digTxt()} · ${rangeTxt()} · ${f(K.length,0)} batch ที่มีทั้ง Temp และ Kappa online · Kappa > ${KH} รวม ${f(hk(K),0)} batch`;
+  const row=(l,a)=>`<tr><td>${l}</td><td>${f(a.length,0)}</td><td style="${a.length>=20?heat(hk(a)/a.length*100):''}">${pc(hk(a),a.length)}</td><td>${f(mean(vals(a,'kappa')),2)}</td></tr>`;
+  $('tcA').innerHTML=`<table class="mx"><thead><tr><th>Temp เริ่มต้น</th><th>Batch</th><th>Kappa > ${KH}</th><th>Kappa เฉลี่ย</th></tr></thead><tbody>${[['< 148 °C',0,148],['148 – 150',148,150],['150 – 152',150,152],['152 – 154',152,154],['154 – 156',154,156],['≥ 156',156,999]].map(([l,a,b])=>row(l,K.filter(r=>r.t0>=a&&r.t0<b))).join('')}</tbody></table>`;
+  if(lim==null){$('tcB').innerHTML=$('tcC').innerHTML='<p class="note">ยังไม่กำหนดเกณฑ์ต่ำสุดของ Temp เริ่มต้น</p>';return}
+  const rd=(l,a)=>{const t=a.filter(r=>r.t0!=null),lo=t.filter(r=>r.t0<lim),k=K.filter(r=>a.includes(r)),x=k.filter(r=>r.t0<lim),y=k.filter(r=>r.t0>=lim);return`<tr><td>${l}</td><td style="${t.length?heat(lo.length/t.length*100):''}">${pc(lo.length,t.length)}</td><td>${pc(hk(x),x.length)}</td><td>${pc(hk(y),y.length)}</td></tr>`},D=sel();
+  $('tcB').innerHTML=`<table class="mx"><thead><tr><th>Digester</th><th>เริ่มต่ำกว่า ${f(lim,0)} °C</th><th>Kappa > ${KH} เมื่อต่ำกว่าเกณฑ์</th><th>Kappa > ${KH} เมื่อผ่านเกณฑ์</th></tr></thead><tbody>${D.map(d=>rd(`${icon(d)}D${d}`,A.filter(r=>r.dig===d))).join('')}${D.length>1?rd('<b>รวม</b>',A):''}</tbody></table>`;
+  const P=A.filter(r=>r.t0!=null&&r.prev!=null);
+  $('tcC').innerHTML=`<table class="mx"><thead><tr><th>น้ำหนักหลัง Discharge ของ batch ก่อน</th><th>Batch</th><th>เริ่มต่ำกว่า ${f(lim,0)} °C</th><th>Temp เริ่มต้นเฉลี่ย</th></tr></thead><tbody>${[['ต่ำกว่า 0 ton',-99,0],['0 ถึง 3 ton',0,3],['3 ถึง 6 ton',3,6],['6 ton ขึ้นไป',6,99]].map(([l,a,b])=>{const g=P.filter(r=>r.prev>=a&&r.prev<b),n=g.filter(r=>r.t0<lim).length;return`<tr><td>${l}</td><td>${f(g.length,0)}</td><td style="${g.length>=20?heat(n/g.length*100):''}">${pc(n,g.length)}</td><td>${f(mean(vals(g,'t0')),1)} °C</td></tr>`}).join('')}</tbody></table>`;
+}
 /* ---------- ปัจจัยที่ต่างไป ---------- */
-const FA=[['prev','น้ำหนักค้างจาก batch ก่อน','ton',1],['fill','เวลาเติมชิพ','นาที',0],['surge','Surge bin level','%',0],['pack','Packing degree','',2],['gt','น้ำหนักไม้สับ','GT',1],['pst','เวลา PST + PHT','นาที',0],['lp','LP steam','ton',1],['hl','เวลาเติม Hot liquor','นาที',0],['ea','EA charge','ton',2],['hc','เวลา Heat & Cook','นาที',0],['tmax','อุณหภูมิสูงสุด','°C',0],['h','H-factor จริง','',0],['dplT','เวลา Displacement','นาที',0],['dplQ','ปริมาณ DPL','m³',0],['dplW','น้ำหนักหลัง DPL 5 m³','ton',0],['disW','เวลารอ Discharge','นาที',0],['lvl','ระดับถังก่อน Discharge','%',0],['dil','น้ำ Dilution','m³',0],['dis','เวลา Discharge','นาที',0],['res','น้ำหนักหลัง Discharge','ton',1]];
+const FA=[['prev','น้ำหนักค้างจาก batch ก่อน','ton',1],['fill','เวลาเติมชิพ','นาที',0],['surge','Surge bin level','%',0],['pack','Packing degree','',2],['gt','น้ำหนักไม้สับ','GT',1],['pst','เวลา PST + PHT','นาที',0],['lp','LP steam','ton',1],['hl','เวลาเติม Hot liquor','นาที',0],['ea','EA charge','ton',2],['t0','Temp. after circulation เริ่มต้น','°C',0],['hc','เวลา Heat & Cook','นาที',0],['tmax','อุณหภูมิสูงสุด','°C',0],['h','H-factor จริง','',0],['dplT','เวลา Displacement','นาที',0],['dplQ','ปริมาณ DPL','m³',0],['dplW','น้ำหนักหลัง DPL 5 m³','ton',0],['disW','เวลารอ Discharge','นาที',0],['lvl','ระดับถังก่อน Discharge','%',0],['dil','น้ำ Dilution','m³',0],['dis','เวลา Discharge','นาที',0],['res','น้ำหนักหลัง Discharge','ton',1]];
 /* ใช้เฉพาะปัจจัยที่เกิดก่อนหรือพร้อมผลนั้น: stop = ปัจจัยตัวแรกที่เกิดหลังผล */
+const KH=15;
 const OUT={res:{l:'ค้างถังเกินเกณฑ์',stop:'res',f:()=>{const c=CR.find(x=>x.k==='res');return c.hi==null?null:r=>r.res==null?null:r.res>c.hi}},
   dis:{l:'Discharge นานเกินเกณฑ์',stop:'dis',f:()=>{const c=CR.find(x=>x.k==='dis');return c.hi==null?null:r=>r.dis==null?null:r.dis>c.hi}},
   hc:{l:'Heat & Cook นานเกินเกณฑ์',stop:'hc',f:()=>{const c=CR.find(x=>x.k==='hc');return c.hi==null?null:r=>r.hc==null?null:r.hc>c.hi}},
+  k15:{l:'Kappa > 15',stop:'',f:()=>r=>r.kappa==null?null:r.kappa>KH},
   kh:{l:'Kappa สูงสุด 10%',stop:'',f:()=>{const v=vals(A,'kappa').sort((a,b)=>a-b),t=v[Math.floor(v.length*.9)];return r=>r.kappa==null?null:r.kappa>=t}},
   kl:{l:'Kappa ต่ำสุด 10%',stop:'',f:()=>{const v=vals(A,'kappa').sort((a,b)=>a-b),t=v[Math.floor(v.length*.1)];return r=>r.kappa==null?null:r.kappa<=t}}};
 function compare(a,k,fn){
