@@ -115,6 +115,9 @@ h2.gap{margin-top:22px;font-size:14px}
         <details id="limBox"><summary>แก้เกณฑ์ที่ใช้คำนวณ</summary><p class="sub">ค่าเริ่มต้นมาจาก Cooking Logsheet และ Chip Quality Report · เว้นว่าง = ไม่กำหนด · ค่าที่แก้เก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p><div class="scroll" id="lims"></div><button type="button" id="limReset" style="margin-top:8px">กลับไปใช้ค่าเริ่มต้น</button></details></section>
       <section class="card"><h2 id="detT"></h2><p class="sub" id="detSub"></p><div class="legend" id="detLg"></div><div id="det"></div>
         <div class="sdg"><div><h3 class="ch">แนวโน้มรายเดือน (% ที่หลุดเกณฑ์)</h3><div id="detM"></div></div><div><h3 class="ch">แยกตาม Digester และ Shift</h3><div class="scroll" id="detS"></div></div></div></section>
+      <section class="card"><h2>Trend เวลาเติมชิพราย Digester</h2><p class="sub" id="flSub"></p><div class="scroll" id="flT" style="margin-top:8px"></div>
+        <div class="legend" id="flLg"></div><div id="flC"></div>
+        <p class="note">Trend = การเปลี่ยนของค่าเฉลี่ยรายวันตั้งแต่ต้นถึงปลายช่วงที่เลือก แสดงลูกศรขึ้นหรือลงเมื่อชัดเจนทางสถิติและเปลี่ยนอย่างน้อย 0.5 นาที นอกนั้นถือว่าทรงตัว · ช่วงยาวที่ขึ้นแล้วลงอาจแสดงเป็นทรงตัว ให้ดูเส้นในกราฟประกอบ</p></section>
       <section class="card"><h2>LP steam ช่วง Pre-steaming</h2><p class="sub" id="stSub"></p><div class="scroll" id="stT" style="margin-top:8px"></div>
         <div class="legend" id="stLg"></div><div class="sdg" id="stC"></div>
         <h3 class="ch">Flow ที่วัดหน้างาน (แจ้ง 27 ธ.ค. 2026)</h3><div class="scroll" id="stF"></div>
@@ -162,7 +165,7 @@ const WEIGHT='https://docs.google.com/spreadsheets/d/1S1RChdnPKbrBhoYwqCAA1Yt0Hx
 const DAY=864e5,DIGS=[1,2,3,4,5],MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 /* ---------- เกณฑ์ ---------- */
 const CR=[
-  {k:'fill',g:'เติมชิพ',l:'เวลาเติมชิพ',u:'นาที',d:0,hi:32},
+  {k:'fill',g:'เติมชิพ',l:'เวลาเติมชิพ',u:'นาที',d:0,lo:30,hi:34,pm:1},
   {k:'surge',g:'เติมชิพ',l:'Surge bin level ก่อนเติม',u:'%',d:0,lo:80},
   {k:'pst',g:'Pre-steaming',l:'เวลา PST + PHT',u:'นาที',d:0,lo:16,hi:24},
   {k:'hl',g:'ต้มเยื่อ',l:'เวลาเติม Hot liquor',u:'นาที',d:0,hi:45},
@@ -182,9 +185,11 @@ const CQ=[
   {k:'fine',l:'Fine (< 4.8 mm)',u:'%',d:1,hi:5},{k:'bark',l:'Bark',u:'%',d:2,hi:1}];
 const ALL=[...CR,...CQ],BASE=Object.fromEntries(ALL.map(c=>[c.k,[c.lo??null,c.hi??null]])),STORE='cookingCheckLimits';
 function setLim(o){ALL.forEach(c=>{const v=o&&Array.isArray(o[c.k])?o[c.k]:BASE[c.k];c.lo=v[0];c.hi=v[1]})}
-let CUSTOM=null;try{CUSTOM=JSON.parse(localStorage.getItem(STORE))}catch(e){}setLim(CUSTOM);
+let CUSTOM=null;try{CUSTOM=JSON.parse(localStorage.getItem(STORE))}catch(e){}
+/* เกณฑ์เวลาเติมชิพเดิม (≤ 32) ที่เบราว์เซอร์จำไว้ ให้ใช้เป้าใหม่ 32 ± 2 แทน */
+if(CUSTOM&&String(CUSTOM.fill)===String([null,32]))delete CUSTOM.fill;setLim(CUSTOM);
 const has=c=>c.lo!=null||c.hi!=null,bad=(v,c)=>v!=null&&((c.lo!=null&&v<c.lo)||(c.hi!=null&&v>c.hi));
-const rule=c=>!has(c)?'ยังไม่กำหนด':c.lo!=null&&c.hi!=null?`${f(c.lo,c.lo%1?1:0)} ถึง ${f(c.hi,c.hi%1?1:0)}`:c.hi!=null?`≤ ${f(c.hi,c.hi%1?1:0)}`:`≥ ${f(c.lo,c.lo%1?1:0)}`;
+const rule=c=>!has(c)?'ยังไม่กำหนด':c.pm&&c.lo!=null&&c.hi!=null?`${f((c.lo+c.hi)/2,(c.lo+c.hi)%2?1:0)} ± ${f((c.hi-c.lo)/2,(c.hi-c.lo)%2?1:0)}`:c.lo!=null&&c.hi!=null?`${f(c.lo,c.lo%1?1:0)} ถึง ${f(c.hi,c.hi%1?1:0)}`:c.hi!=null?`≤ ${f(c.hi,c.hi%1?1:0)}`:`≥ ${f(c.lo,c.lo%1?1:0)}`;
 const unit=c=>c.u?' '+c.u:'';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -319,7 +324,7 @@ function render(){
   seg('dig',[[0,'ทุกหม้อ'],...DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`])],S.digs.length?S.digs:[0],toggleDig);
   $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(LAST());
   T=span(S.from,S.to);A=mine(T);
-  kpis();answers();matrix();detail();steam();circ();factors();batches();chips();trends();
+  kpis();answers();matrix();detail();filling();steam();circ();factors();batches();chips();trends();
   $('foot').textContent=`ที่มา: Cooking Logsheet, RM Wood-Yield และ Brown Stock Logsheet ในชีต Data Base Fiberline 1 ดึงสดทุกครั้งที่เปิดหน้า ข้อมูลเริ่ม ${dayY(ROWS[0].t)} · ไม่นำค่าที่เป็นไปไม่ได้หรือ batch ที่ยังไม่จบมาคิด ${f(DROP,0)} ค่า · `+(NORES?'ครั้งนี้ดึงชีต Weight ไม่ได้ น้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จึงหายไป ทำให้ % ค้างถังสูงกว่าจริงเล็กน้อย':`เติมน้ำหนักหลัง Discharge ที่พิมพ์เป็นข้อความ เช่น "-0" จากชีต Weight ${f(FILLED,0)} batch`);
 }
 const fails=r=>CR.filter(c=>has(c)&&bad(r[c.k],c));
@@ -380,6 +385,31 @@ function detail(){
   const cell=a=>{const x=rate(a,c);return L?`<td style="${heat(x.p)}">${f(x.p,0)}${x.p==null?'':'%'} <small>(${x.b}/${x.n})</small></td>`:`<td>${f(median(vals(a,c.k)),c.d)}</td>`};
   $('detS').innerHTML=`<table class="mx"><thead><tr><th>Digester</th><th>Shift M</th><th>Shift N</th><th>รวม</th></tr></thead><tbody>${D.map(d=>{const a=A.filter(r=>r.dig===d);return`<tr><td>${icon(d)}D${d}</td>${cell(a.filter(r=>r.shift==='M'))}${cell(a.filter(r=>r.shift==='N'))}${cell(a)}</tr>`}).join('')}${D.length>1?`<tr><td><b>รวม</b></td>${cell(A.filter(r=>r.shift==='M'))}${cell(A.filter(r=>r.shift==='N'))}${cell(A)}</tr>`:''}</tbody></table>`;
 }
+/* ช่วงสั้นดูรายวัน ช่วงกลางรายสัปดาห์นับถอยจากวันสุดท้าย ช่วงยาวรายเดือน */
+function buckets(){const nd=Math.round((S.to-S.from)/DAY)+1,md=nd<=14?'รายวัน':nd<=120?'รายสัปดาห์':'รายเดือน',key=nd<=14?r=>r.t:nd<=120?r=>Math.max(S.from,S.to-(Math.floor((S.to-r.t)/(7*DAY))*7+6)*DAY):r=>{const d=new Date(r.t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)};return{nd,md,key}}
+/* ---------- Trend เวลาเติมชิพ ---------- */
+/* แนวโน้มเชิงเส้นจากค่าเฉลี่ยรายวันของหม้อ: ชัดเจนเมื่อ |t| > 2.6 และเปลี่ยนอย่างน้อย 0.5 นาทีตลอดช่วง */
+function slope(a,k){
+  const p=[...group(a.filter(r=>r[k]!=null),r=>r.t)].map(([t,g])=>({x:(t-S.from)/DAY,y:mean(vals(g,k))}));if(p.length<14)return null;
+  const mx=mean(p.map(q=>q.x)),my=mean(p.map(q=>q.y)),sx=p.reduce((s,q)=>s+(q.x-mx)**2,0),b=p.reduce((s,q)=>s+(q.x-mx)*(q.y-my),0)/sx,e=p.reduce((s,q)=>s+(q.y-my-b*(q.x-mx))**2,0),se=Math.sqrt(e/(p.length-2)/sx);
+  const w=p[p.length-1].x-p[0].x;return{b,ch:b*w,y0:my+b*(p[0].x-mx),y1:my+b*(p[p.length-1].x-mx),sure:Math.abs(b)>2.6*se&&Math.abs(b*w)>=.5}}
+function filling(){
+  const c=CR.find(x=>x.k==='fill'),D=sel(),lo=c.lo,hi=c.hi,tg=lo!=null&&hi!=null?(lo+hi)/2:null;
+  $('flSub').textContent=`${digTxt()} · ${rangeTxt()} · เป้า ${rule(c)} นาที${tg==null?'':` (${f(lo,0)}–${f(hi,0)} นาที)`}`;
+  const pc=(b,n,col)=>`<td style="${col?heat(b/n*100):''}">${f(b/n*100,0)}% <small>(${b})</small></td>`;
+  $('flT').innerHTML=`<table class="mx"><thead><tr>${['Digester','Batch','เฉลี่ย','SD',lo==null?'':`เร็วกว่า ${f(lo,0)} นาที`,'อยู่ในเป้า',hi==null?'':`ช้ากว่า ${f(hi,0)} นาที`,'Trend ในช่วงที่เลือก','สรุป'].filter(Boolean).map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${D.map(d=>{
+    const a=A.filter(r=>r.dig===d&&r.fill!=null),v=vals(a,'fill'),n=v.length;if(!n)return`<tr><td>${icon(d)}D${d}</td><td colspan="8">ไม่มีข้อมูล</td></tr>`;
+    const m=mean(v),fast=lo==null?0:v.filter(x=>x<lo).length,slow=hi==null?0:v.filter(x=>x>hi).length,q=slope(a,'fill');
+    const tr=!q?'ช่วงสั้นไป (ต้องมี 14 วันขึ้นไป)':!q.sure?'→ ทรงตัว':q.b<0?`↘ เร็วขึ้น ${f(-q.ch,1)} นาที`:`↗ นานขึ้น ${f(q.ch,1)} นาที`;
+    /* ระดับดูจากด้านที่หลุดเกณฑ์มากกว่า ไม่ใช่ค่าเฉลี่ยอย่างเดียว */
+    const out=(fast+slow)/n,lv=out<=.05?'อยู่ในเป้า':fast>=slow*2?'มักเติมเร็วกว่าเป้า':slow>=fast*2?'มักเติมช้ากว่าเป้า':'แกว่งทั้งสองด้าน';
+    const go=q&&q.sure&&tg!=null?Math.abs(q.y1-tg)<Math.abs(q.y0-tg)?' และกำลังเข้าหาเป้า':' และกำลังห่างจากเป้า':'';
+    return`<tr><td>${icon(d)}D${d}</td><td>${f(n,0)}</td><td><b>${f(m,1)}</b> นาที</td><td>${f(n>1?sd(v):null,1)}</td>${lo==null?'':pc(fast,n,1)}${pc(n-fast-slow,n)}${hi==null?'':pc(slow,n,1)}<td>${q&&q.sure?`<b>${tr}</b>`:tr}</td><td><span class="st ${out<=.05?'yes':'no'}">${n<20?'batch น้อย ยังไม่สรุป':lv+go}</span></td></tr>`}).join('')}</tbody></table>`;
+  const {nd,md,key}=buckets(),P=[...group(A,key)].sort((a,b)=>a[0]-b[0]).map(([x,g])=>{const o={x,short:nd>120?MTH[new Date(x).getUTCMonth()]:day(x)};D.forEach(d=>o['f'+d]=mean(vals(g.filter(r=>r.dig===d),'fill')));return o});
+  $('flLg').innerHTML=D.map(d=>`<span><i class="ln" style="border-color:var(--d${d})"></i>D${d}</span>`).join('')+(has(c)?`<span><i class="ln" style="border-color:var(--limit);border-top-style:dashed"></i>เกณฑ์ ${rule(c)} นาที</span>`:'')+`<span>ค่าเฉลี่ย${md}</span>`;
+  const el=$('flC');if(P.length<2){el.innerHTML='<p class="note">เลือกช่วงเวลายาวขึ้นเพื่อดูแนวโน้ม</p>';return}
+  line(el,{h:250,dec:0,pts:P,lines:D.map(d=>({k:'f'+d,color:`var(--d${d})`})),refs:[lo,hi].filter(v=>v!=null),aria:'เวลาเติมชิพเฉลี่ยราย Digester',tip:p=>`<b>${nd>14&&nd<=120?'สัปดาห์เริ่ม ':''}${nd>120?p.short+' '+new Date(p.x).getUTCFullYear():dayY(p.x)}</b><br>`+D.map(d=>`${icon(d)}D${d} ${f(p['f'+d],1)} นาที`).join('<br>')});
+}
 /* ---------- LP steam ---------- */
 function steam(){
   const D=sel(),B0=S.from-90*DAY,B=span(B0,S.from-DAY),dk=new Map();
@@ -390,8 +420,7 @@ function steam(){
     /* แจ้งเตือนเมื่อเปลี่ยนอย่างน้อย 1.5 นาทีและเกินความแกว่งปกติ */
     const F=FIELD[d],m=mean(p);return{d,n:a.length,m,ch,sig:ch!=null&&p.length>=10&&se>0&&Math.abs(ch)>=1.5&&Math.abs(ch)/se>2.6,pht:mean(vals(a,'phtT')),lp:mean(vals(a,'lp')),lps:vals(a,'lp').length>1?sd(vals(a,'lp')):null,sw:mean(sw),k:mean(k),ke:k.length>1?1.96*sd(k)/Math.sqrt(k.length):null,F,est:m==null?null:(F[1]+F[2])/2*m*60/1000}});
   $('stT').innerHTML=`<table><thead><tr>${['Digester','Batch','เวลา PST','เทียบ 90 วันก่อน','เวลา PHT','LP steam (ton/batch)','SD','kg steam/Bdt','Kappa เทียบหม้ออื่นวันเดียวกัน'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${Q.map(q=>`<tr><td>${icon(q.d)}D${q.d}</td><td>${f(q.n,0)}</td><td><b>${f(q.m,1)}</b> นาที</td><td>${q.ch==null?'–':q.sig?`<span class="${q.ch>0?'bad':''}"><b>${sg(q.ch,1)}</b> นาที ${q.ch>0?'นานขึ้น':'สั้นลง'}</span>`:sg(q.ch,1)+' นาที'}</td><td>${f(q.pht,1)} นาที</td><td><b>${f(q.lp,1)}</b></td><td>${f(q.lps,1)}</td><td>${f(q.sw,0)}</td><td>${sg(q.k,2)}${q.ke==null?'':' ± '+f(q.ke,2)}</td></tr>`).join('')}</tbody></table>`;
-  /* ช่วงสั้นดูรายวัน ช่วงกลางรายสัปดาห์นับถอยจากวันสุดท้าย ช่วงยาวรายเดือน */
-  const nd=Math.round((S.to-S.from)/DAY)+1,md=nd<=14?'รายวัน':nd<=120?'รายสัปดาห์':'รายเดือน',key=nd<=14?r=>r.t:nd<=120?r=>Math.max(S.from,S.to-(Math.floor((S.to-r.t)/(7*DAY))*7+6)*DAY):r=>{const d=new Date(r.t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)};
+  const {nd,md,key}=buckets();
   const P=[...group(A,key)].sort((a,b)=>a[0]-b[0]).map(([x,g])=>{const o={x,short:nd>120?MTH[new Date(x).getUTCMonth()]:day(x),n:g.length};D.forEach(d=>{const a=g.filter(r=>r.dig===d);o['p'+d]=mean(vals(a,'pstT'));o['s'+d]=mean(vals(a,'lp'))});return o});
   $('stLg').innerHTML=D.map(d=>`<span><i class="ln" style="border-color:var(--d${d})"></i>D${d}</span>`).join('');
   $('stC').innerHTML=[['เวลา PST เฉลี่ย (นาที)','p',1],['LP steam เฉลี่ย (ton/batch)','s',1]].map(([t])=>`<div><h3 class="ch">${t}</h3><p class="sub">${md}</p><div></div></div>`).join('');
