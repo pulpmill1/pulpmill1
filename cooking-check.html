@@ -477,7 +477,7 @@ function pump(){
   D.forEach((d,i)=>{
     const el=box.children[i].lastChild,g=Q.filter(r=>r.dig===d),W=Math.max(150,el.clientWidth),H=200,pl=30,pr=6,pt=6,pb=34,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),X=v=>pl+(cl(v,x0,x1)-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(y1-cl(v,y0,y1))/(y1-y0)*(H-pt-pb);
     let o='';ticks(y0,y1,4).forEach(v=>o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-5}" y="${Y(v)+4}" text-anchor="end">${f(v,0)}</text>`);
-    const TX=ticks(x0,x1,W<260?3:5);TX.forEach(v=>{if(X(v)<W-pr-8)o+=`<text x="${X(v)}" y="${H-19}" text-anchor="middle">${f(v,decs(TX))}</text>`});o+=`<text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle">Packing degree</text>`;
+    const TX=ticks(x0,x1,W<260?4:6);TX.forEach(v=>{if(X(v)<W-pr-8)o+=`<text x="${X(v)}" y="${H-19}" text-anchor="middle">${f(v,decs(TX))}</text>`});o+=`<text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle">Packing degree</text>`;
     const pts=g.map(r=>[+X(r.pack).toFixed(1),+Y(r.load).toFixed(1)]),z=g.length>250?1.8:2.6,dot=(p,s)=>MARK[1](p[0],p[1],s);
     o+=`<path d="${pts.filter((_,j)=>g[j].kappa<=KH).map(p=>dot(p,z)).join('')}" fill="var(--ink-3)" fill-opacity=".35"/><path d="${pts.filter((_,j)=>g[j].kappa>KH).map(p=>dot(p,z+1.4)).join('')}" fill="var(--hi2)"/>`;
     if(g.length)o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(mean(vals(g,'load')))}" y2="${Y(mean(vals(g,'load')))}" stroke="var(--d${d})" stroke-width="2"/>`;
