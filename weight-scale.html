@@ -116,6 +116,12 @@ h2.gap{margin-top:22px;font-size:14px}
         <div><h3 class="ch">ราย batch</h3><div class="opts" style="margin:4px 0"><div class="seg" id="kwX" role="group" aria-label="แกนนอน"></div></div><p class="sub" id="kwFit"></p><div id="kwXY"></div></div></div>
         <h3 class="ch">สัญญาณรายเดือน</h3><p class="sub">น้ำหนัก (%) และ Kappa ที่ต่างจากหม้ออื่นในวันเดียวกัน ไม่ขึ้นกับตัวกรองช่วงเวลา</p><div class="legend" id="kwLg"></div><div class="scroll" id="kwMonths"></div>
         <p class="note" id="kwNote"></p></section>
+      <section class="card"><h2>น้ำหนักที่ต่างจากหม้ออื่น เกี่ยวกับ Surge bin level ไหม</h2><p class="sub" id="sbSub"></p>
+        <div class="opts" style="margin:8px 0"><span class="sub">หม้อที่ตรวจ</span><div class="seg" id="sbDig" role="group" aria-label="หม้อที่ตรวจ"></div></div>
+        <p id="sbAns" style="margin:8px 0"></p><div class="scroll" id="sbT"></div>
+        <div class="sdg"><div><h3 class="ch">น้ำหนักไม้สับเฉลี่ยตามระดับ Surge bin (GT/batch)</h3><p class="sub">ถ้า Surge bin เป็นสาเหตุ เส้นของทุกหม้อควรชิดกันเมื่ออยู่ที่ระดับเดียวกัน</p><div class="legend" id="sbLg"></div><div id="sbC"></div></div>
+        <div><h3 class="ch" id="sbH1"></h3><p class="sub" id="sbS1"></p><div id="sbG"></div><h3 class="ch" id="sbH2"></h3><div id="sbB"></div></div></div>
+        <p class="note">"ต่างจากหม้ออื่น" = ค่าเฉลี่ยของหม้อนั้นลบค่าเฉลี่ยของหม้อที่เหลือในวันเดียวกัน พร้อมช่วงเชื่อมั่น 95% · "ส่วนที่ Surge bin อธิบายได้" = ผลของ Surge bin ต่อน้ำหนัก (คิดจากข้อมูลทั้งหมด ภายในหม้อและเดือนเดียวกัน) × Surge bin ที่ต่างจากหม้ออื่น · Chip weight (Cal.) คือค่าคำนวณใน Cooking Logsheet ไม่ใช่ค่าจาก Weight scale · Surge bin level ในชีตวัดครั้งเดียวก่อนเติมชิพ จึงยังไม่เห็นระดับที่ตกระหว่างเติม</p></section>
       <section class="card find"><h2>ประเด็นที่ควรดูในช่วงที่เลือก</h2><ul id="find"></ul></section>
       <section class="card s7"><h2>เปรียบเทียบราย Digester</h2><p class="sub">ค่าเบี่ยงเบนเฉลี่ยจาก Weight Standard และสัดส่วน batch ตามระดับ alarm · กดชื่อหม้อเพื่อเลือกหรือยกเลิก</p>
         <div class="legend" id="lgAlarm"></div><div class="scroll" id="digs"></div></section>
@@ -141,8 +147,8 @@ const SHEET='1S1RChdnPKbrBhoYwqCAA1Yt0Hx4f7xYflMhKc5qKIJE', GID=2136548938;
    (เช่น "-0" ใน Weight after discharge) ออกเป็นค่าว่าง ส่วน export ให้ข้อความครบ แต่อาจได้เฉพาะแถวที่ filter แสดงอยู่ */
 const URLS=[`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:csv&headers=0&gid=${GID}&range=A4:AD`,
             `https://docs.google.com/spreadsheets/d/${SHEET}/export?format=csv&gid=${GID}`];
-/* EA charge จริง (ton/batch) และ H-factor จริง จาก Cooking Log ในชีต "Data Base Fiberline 1" คอลัมน์ D วันที่, E Cooking No., H Digester, BO EA, BZ H-factor */
-const COOK='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=937055806&tq='+encodeURIComponent('select D,E,H,BO,BZ');
+/* EA charge จริง (ton/batch) และ H-factor จริง จาก Cooking Log ในชีต "Data Base Fiberline 1" คอลัมน์ D วันที่, E Cooking No., H Digester, BO EA, BZ H-factor, X Surge bin level ก่อนเติมชิพ, AB Chip weight (Cal.) */
+const COOK='https://docs.google.com/spreadsheets/d/1dStWwliEd6YhSOL3oT8JNyWHZOuII5F-QVeubIrBS50/gviz/tq?tqx=out:csv&headers=0&gid=937055806&tq='+encodeURIComponent('select D,E,H,BO,BZ,X,AB');
 const C={date:0,no:1,acc:2,shift:3,dig:4,gt:5,dis:11,dpl:12,bdt:13,dry:14,bd:15,pf:16,std:17,kappa:29};
 const L1=3,L2=4.5,ZERO=[-6,6],SPAN=[305,335],VOL=0.3,DAY=864e5,DIGS=[1,2,3,4,5];
 const MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -192,7 +198,8 @@ let KS=.04,KH=null,COOKOK=false,CKWAIT=false;
 async function getCook(){try{const r=await fetch(COOK+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw 0;return parseCSV(await r.text())}catch(e){return null}}
 function joinCook(rows,ck){
   COOKOK=!!ck;const m=new Map();(ck||[]).forEach(x=>{const d=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x[0]||'');if(d)m.set(Date.UTC(+d[3],d[2]-1,+d[1])+'|'+num(x[1]),x)});
-  rows.forEach(r=>{const x=m.get(r.t+'|'+num(r.no)),ea=x&&num(x[2])===r.dig?num(x[3]):null,h=x&&num(x[2])===r.dig?num(x[4]):null;
+  rows.forEach(r=>{const x=m.get(r.t+'|'+num(r.no)),ea=x&&num(x[2])===r.dig?num(x[3]):null,h=x&&num(x[2])===r.dig?num(x[4]):null,sb=x&&num(x[2])===r.dig?num(x[5]):null,cal=x&&num(x[2])===r.dig?num(x[6]):null;
+    r.sb=sb>=5&&sb<=110?sb:null;r.cal=cal>80&&cal<220?cal:null;
     r.ea=ea>10&&ea<20?ea:null;r.h=h>300&&h<900?h:null;r.eap=r.ea&&r.bdt?r.ea/r.bdt*100:null});
   /* ผลของ H-factor ต่อ Kappa: regression ภายในวันเดียวกัน คุมน้ำหนักไว้ */
   let ww=0,wh=0,hh=0,wk=0,hk=0,n=0;group(rows.filter(r=>r.kappa!=null&&r.h!=null&&r.dev!=null&&Math.abs(r.dev)<12),r=>r.t).forEach(g=>{if(g.length<3)return;const a=mean(vals(g,'dev')),b=mean(vals(g,'h')),c=mean(vals(g,'kappa'));g.forEach(r=>{const w=r.dev-a,h=r.h-b,k=r.kappa-c;ww+=w*w;wh+=w*h;hh+=h*h;wk+=w*k;hk+=h*k;n++})});
@@ -204,7 +211,7 @@ async function load(){
     const cook=getCook(),[g,x]=await Promise.all(URLS.map(async u=>{try{const r=await fetch(u+'&_='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const v=parseCSV(await r.text());if(!v.some(c=>/^\s*\d+\/\d+\/\d{4}/.test(c[0])))throw Error('ไม่พบแถวข้อมูล');return v}catch(e){err=e;return null}}));
     if(!g&&!x)throw err;
     PART=!g||!x;const best=build(g&&x?fill(g,x):g||x);if(!best.length)throw Error('ไม่พบ batch ที่ชั่งแล้ว');
-    const first=!ROWS.length;ROWS=joinCook(best,null);CKWAIT=true;cook.then(ck=>{if(ROWS!==best)return;CKWAIT=false;joinCook(best,ck);const A=pick(S.from,S.to);kappa(A)});$('msg').hidden=true;$('app').hidden=$('filters').hidden=false;
+    const first=!ROWS.length;ROWS=joinCook(best,null);CKWAIT=true;cook.then(ck=>{if(ROWS!==best)return;CKWAIT=false;joinCook(best,ck);const A=pick(S.from,S.to);kappa(A);surge()});$('msg').hidden=true;$('app').hidden=$('filters').hidden=false;
     $('warn').hidden=!MISS;if(MISS)$('warn').textContent=`ข้อมูลอาจไม่ครบ: ได้ ${f(ROWS.length,0)} batch แต่เลข Cooking Batch ACC. สูงกว่านี้ ${f(MISS,0)} ตรวจสอบว่าชีตเปิด filter ค้างไว้หรือไม่`;
     if(first)preset('month');else render();
   }catch(e){
@@ -214,7 +221,7 @@ async function load(){
 }
 
 /* ---------- ตัวกรอง ---------- */
-const S={from:0,to:0,preset:'month',digs:[],shift:'',res:'auto',split:1,type:'scatter',facet:0};
+const S={from:0,to:0,preset:'month',digs:[],shift:'',res:'auto',split:1,type:'scatter',facet:0,foc:3};
 const PRE=[['d1','วันล่าสุด'],['d7','7 วัน'],['month','เดือนล่าสุด'],['d90','90 วัน'],['ytd','ปีนี้']];
 function preset(p){const last=ROWS[ROWS.length-1].t,d=new Date(last);S.preset=p;S.to=last;
   S.from=p==='d1'?last:p==='d7'?last-6*DAY:p==='d90'?last-89*DAY:p==='ytd'?Date.UTC(d.getUTCFullYear(),0,1):Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);
@@ -242,6 +249,7 @@ function line(el,o){
   let all=[];o.lines.forEach(l=>P.forEach(p=>p[l.k]!=null&&all.push(p[l.k])));(o.bands||[]).forEach(b=>P.forEach(p=>p[b[0]]!=null&&all.push(p[b[0]],p[b[1]])));
   if(o.refs)all.push(...o.refs);(o.dots||[]).forEach(d=>all.push(d.y));
   let lo=Math.min(...all.slice(0,2)),hi=lo;for(const v of all){if(v<lo)lo=v;if(v>hi)hi=v}
+  if(hi-lo<1e-9*Math.abs(hi))hi=lo;   /* ค่าคงที่: ตัดเศษทศนิยมออก ไม่เช่นนั้นระยะแกนจะเล็กจนวนไม่จบ */
   const pad=(hi-lo)*.06||Math.abs(hi)*.02||1;lo-=pad;hi+=pad;if(o.dom)[lo,hi]=o.dom;
   const x0=P[0].x,x1=P[P.length-1].x,X=v=>x1===x0?(pl+W-pr)/2:pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
   const SG=[];P.forEach((p,i)=>{if(!i||(o.gap&&p.x-P[i-1].x>o.gap))SG.push([]);SG[SG.length-1].push(p)});   /* ไม่ลากเส้นข้ามช่วงที่ไม่มีข้อมูล */
@@ -263,6 +271,43 @@ const daily=(a,k)=>[...group(a.filter(r=>r[k]!=null),r=>r.t)].map(([t,g])=>({x:t
 /* ---------- แสดงผล ---------- */
 function streaks(a,k,[lo,hi]){let run=0,n=0,runs=0,cur=0;const v=a.filter(r=>r[k]!=null);v.forEach(r=>{const o=k==='dis'?(r[k]<=lo||r[k]>=hi):(r[k]<lo||r[k]>hi);if(o){n++;run++;if(run===3)runs++}else run=0});cur=run;return{n,tot:v.length,runs,cur}}
 function stat(a){const d=vals(a,'dev'),n=d.length,c=[0,0,0,0,0];d.forEach(e=>c[lvl(e)]++);return{n:a.length,nd:n,c,gt:mean(vals(a,'gt')),bdt:mean(vals(a,'bdt')),sum:vals(a,'bdt').reduce((s,v)=>s+v,0),dev:mean(d),sd:sd(d),in1:n?c[2]/n*100:null,l2:n?(c[0]+c[4])/n*100:null,kappa:mean(vals(a,'kappa'))}}
+/* ---------- น้ำหนักที่ต่างจากหม้ออื่น เทียบกับ Surge bin level ---------- */
+const SBL=[['< 60',0,60],['60–70',60,70],['70–80',70,80],['80–90',80,90],['≥ 90',90,999]];
+/* ค่า k ของหม้อ d ลบค่าเฉลี่ยหม้ออื่นในวันเดียวกัน */
+function dayGap(a,d,k){const v=[];group(a.filter(r=>r[k]!=null),r=>r.t).forEach(g=>{const m=vals(g.filter(r=>r.dig===d),k),o=vals(g.filter(r=>r.dig!==d),k);if(m.length&&o.length)v.push(mean(m)-mean(o))});return v.length?{d:mean(v),e:v.length>1?1.96*sd(v)/Math.sqrt(v.length):null,n:v.length}:null}
+/* ผลของ Surge bin 1% ต่อ GT: regression ภายในหม้อและเดือนเดียวกัน */
+function sbSlope(a){let xx=0,xy=0,yy=0,n=0,c=0;group(a.filter(r=>r.sb!=null&&r.gt!=null),r=>new Date(r.t).getUTCMonth()*10+r.dig+new Date(r.t).getUTCFullYear()*1000).forEach(g=>{if(g.length<5)return;c++;const a=mean(vals(g,'sb')),b=mean(vals(g,'gt'));g.forEach(r=>{const x=r.sb-a,y=r.gt-b;xx+=x*x;xy+=x*y;yy+=y*y;n++})});
+  if(n<100||!xx)return null;const b=xy/xx;return{b,e:1.96*Math.sqrt((yy-b*xy)/(n-c-1)/xx),r:xy/Math.sqrt(xx*yy),n}}
+function surge(){
+  const F=S.foc,A=ROWS.filter(r=>r.t>=S.from&&r.t<=S.to&&(!S.shift||r.shift===S.shift)),ic=d=>`<i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--d${d})"></i>`;
+  seg('sbDig',DIGS.map(d=>[d,`<i style="background:var(--d${d})"></i>D${d}`]),F,k=>{S.foc=+k;surge()});
+  $('sbSub').textContent=`${dayY(S.from)} ถึง ${dayY(S.to)} · เทียบทุกหม้อเสมอ ไม่ขึ้นกับ Digester ที่เลือกด้านบน`;
+  const sl=COOKOK?sbSlope(ROWS):null;
+  if(!sl){$('sbAns').textContent=CKWAIT?'กำลังโหลด Surge bin level จาก Cooking Logsheet':'ดึง Surge bin level จาก Cooking Logsheet ไม่ได้ กด "โหลดข้อมูลใหม่" อีกครั้ง';['sbT','sbC','sbG','sbB','sbLg','sbH1','sbS1','sbH2'].forEach(k=>$(k).innerHTML='');return}
+  const pm=(q,n=1)=>q?`${sg(q.d,n)}${q.e!=null?` ± ${f(q.e,n)}`:''}`:'–',G=Object.fromEntries(DIGS.map(d=>[d,{gt:dayGap(A,d,'gt'),sb:dayGap(A,d,'sb'),cal:dayGap(A,d,'cal')}])),q=G[F];
+  let t='ข้อมูลในช่วงนี้ไม่พอสรุป';
+  if(q.gt&&q.gt.e!=null&&q.gt.n>=7&&q.sb){const ex=sl.b*q.sb.d,clear=Math.abs(q.gt.d)>q.gt.e*1.33;
+    t=!clear?`D${F} ต่างจากหม้ออื่น ${pm(q.gt)} GT/batch ยังไม่ชัดเจนทางสถิติในช่วงนี้`:`D${F} ${q.gt.d<0?'เบากว่า':'หนักกว่า'}หม้ออื่น ${f(Math.abs(q.gt.d),1)} ± ${f(q.gt.e,1)} GT/batch อย่างมีนัยสำคัญ แต่ Surge bin level อธิบายได้เพียง ${sg(ex,2)} GT`;
+    if(clear&&Math.abs(ex)>=.3*Math.abs(q.gt.d)&&ex*q.gt.d>0)t=`D${F} ต่างจากหม้ออื่น ${pm(q.gt)} GT/batch และ Surge bin level อธิบายได้ ${sg(ex,1)} GT`}
+  $('sbAns').innerHTML=`<b>${t}</b><br>จากข้อมูลทั้งหมด เมื่อ Surge bin สูงขึ้น 10% น้ำหนักต่างไป ${sg(sl.b*10,2)} ± ${f(sl.e*10,2)} GT/batch (r = ${sg(sl.r,2)}, ${f(sl.n,0)} batch)`;
+  $('sbT').innerHTML=`<table><thead><tr>${['Digester','GT/batch เฉลี่ย','Surge bin เฉลี่ย','Surge bin ต่ำกว่า 80%','GT ต่างจากหม้ออื่น','Surge bin ต่างจากหม้ออื่น','ส่วนที่ Surge bin อธิบายได้','Chip weight (Cal.) ต่างจากหม้ออื่น'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${DIGS.map(d=>{const a=A.filter(r=>r.dig===d),b=vals(a,'sb'),g=G[d],w=x=>d===F?`<b>${x}</b>`:x;return`<tr><td>${ic(d)}${w('D'+d)}</td><td>${w(f(mean(vals(a,'gt')),1))}</td><td>${f(mean(b),1)}%</td><td>${b.length?f(b.filter(v=>v<80).length/b.length*100,0)+'%':'–'}</td><td>${w(pm(g.gt))}</td><td>${pm(g.sb)}</td><td>${g.sb?sg(sl.b*g.sb.d,2)+' GT':'–'}</td><td>${w(pm(g.cal))}</td></tr>`}).join('')}</tbody></table>`;
+  /* น้ำหนักตามระดับ Surge bin: หม้อที่ตรวจใช้เส้นหนา แสดงเฉพาะช่องที่มีตั้งแต่ 5 batch */
+  $('sbLg').innerHTML=DIGS.map(d=>`<span><i class="ln" style="border-color:var(--d${d})"></i>D${d}</span>`).join('');
+  const L=DIGS.map(d=>({d,p:SBL.map(([,a,b])=>{const v=vals(A.filter(r=>r.dig===d&&r.sb!=null&&r.sb>=a&&r.sb<b),'gt');return v.length>=5?{m:mean(v),e:1.96*sd(v)/Math.sqrt(v.length),n:v.length}:null})})),el=$('sbC'),all=L.flatMap(l=>l.p.filter(Boolean).flatMap(p=>l.d===F?[p.m-p.e,p.m+p.e]:[p.m]));
+  if(!all.length)el.innerHTML='<p class="note">ข้อมูลไม่พอในช่วงนี้</p>';else{
+    const W=Math.max(240,el.clientWidth),H=300,pl=40,pr=10,pt=10,pb=40,lo0=Math.min(...all),hi0=Math.max(...all),pd=(hi0-lo0)*.06||1,lo=lo0-pd,hi=hi0+pd,X=i=>pl+(i+.5)/SBL.length*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+    let o='';const TK=ticks(lo,hi,5),dc=TK.some(v=>Math.abs(v-Math.round(v))>1e-6)?1:0;TK.forEach(v=>o+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${f(v,dc)}</text>`);
+    SBL.forEach((b,i)=>o+=`<text x="${X(i)}" y="${H-23}" text-anchor="middle">${esc(b[0])}</text>`);o+=`<text x="${(pl+W-pr)/2}" y="${H-5}" text-anchor="middle">Surge bin level ก่อนเติมชิพ (%)</text>`;
+    [...L].sort((a,b)=>(a.d===F)-(b.d===F)).forEach(l=>{const c=`var(--d${l.d})`,k=l.d===F;if(k)l.p.forEach((p,i)=>p&&(o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(p.m-p.e)}" y2="${Y(p.m+p.e)}" stroke="${c}" stroke-width="1.5"/>`));
+      o+=`<path d="${path(l.p.map((p,i)=>[X(i),p?Y(p.m):null]))}" fill="none" stroke="${c}" stroke-width="${k?3.5:1.75}" stroke-linejoin="round"/>`;l.p.forEach((p,i)=>p&&(o+=`<circle cx="${X(i)}" cy="${Y(p.m)}" r="${k?5:3}" fill="${c}"/>`))});
+    el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="น้ำหนักไม้สับเฉลี่ยตามระดับ Surge bin ราย Digester">${o}<rect x="${pl}" y="0" width="${W-pl-pr}" height="${H}" fill="transparent"/></svg>`;
+    const s=el.firstChild,hit=s.lastChild;hit.onpointerleave=hideTip;hit.onpointermove=e=>{const i=Math.max(0,Math.min(SBL.length-1,Math.floor((e.clientX-s.getBoundingClientRect().left-pl)/(W-pl-pr)*SBL.length)));showTip(e,`<b>Surge bin ${esc(SBL[i][0])}%</b><br>`+L.map(l=>`${ic(l.d)}D${l.d} ${l.p[i]?`${f(l.p[i].m,1)} GT (${f(l.p[i].n,0)} batch)`:'น้อยกว่า 5 batch'}`).join('<br>'))}}
+  /* แนวโน้มของส่วนต่าง: สองกราฟแกนเวลาเดียวกัน */
+  const nd=(S.to-S.from)/DAY+1,mo=nd>120,wk=nd>14&&!mo,key=r=>mo?Date.UTC(new Date(r.t).getUTCFullYear(),new Date(r.t).getUTCMonth(),1):wk?r.t-((new Date(r.t).getUTCDay()+6)%7)*DAY:r.t;
+  const P=[...group(A,key)].sort((a,b)=>a[0]-b[0]).map(([x,g])=>{const a=dayGap(g,F,'gt'),b=dayGap(g,F,'sb');return{x,short:mo?MTH[new Date(x).getUTCMonth()]:day(x),g:a&&a.d,b:b&&b.d}}),tp=p=>`<b>${mo?p.short+' '+new Date(p.x).getUTCFullYear():(wk?'สัปดาห์เริ่ม ':'')+dayY(p.x)}</b><br>GT ต่างจากหม้ออื่น ${sg(p.g,1)}<br>Surge bin ต่างจากหม้ออื่น ${sg(p.b,1)} จุด %`;
+  $('sbH1').textContent=`D${F}: น้ำหนักที่ต่างจากหม้ออื่น (GT/batch)`;$('sbS1').textContent=`ค่าเฉลี่ยราย${mo?'เดือน':wk?'สัปดาห์':'วัน'} · เส้นประ = เท่ากับหม้ออื่น · สองกราฟนี้ควรขึ้นลงตามกันถ้า Surge bin เป็นสาเหตุ`;$('sbH2').textContent=`D${F}: Surge bin level ที่ต่างจากหม้ออื่น (จุด %)`;
+  [['sbG','g'],['sbB','b']].forEach(([id,k])=>{if(P.length<2)$(id).innerHTML='<p class="note">เลือกช่วงเวลายาวขึ้นเพื่อดูแนวโน้ม</p>';else line($(id),{h:125,dec:0,ny:3,pts:P,refs:[0],lines:[{k,color:`var(--d${F})`}],aria:id==='sbG'?'น้ำหนักที่ต่างจากหม้ออื่น':'Surge bin ที่ต่างจากหม้ออื่น',tip:tp})});
+}
 function render(){
   if(!ROWS.length)return;hideTip();
   $('from').value=iso(S.from);$('to').value=iso(S.to);$('from').min=$('to').min=iso(ROWS[0].t);$('from').max=$('to').max=iso(ROWS[ROWS.length-1].t);
@@ -278,7 +323,7 @@ function render(){
     ['อยู่ในเกณฑ์ ±3%',f(a.in1,0),'%',cmp(a.in1,b.in1,0,' จุด')],
     ['Alarm level 2 (เกิน ±4.5%)',f(a.l2,0),'%',cmp(a.l2,b.l2,0,' จุด')]
   ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}<small>${k[2]}</small></div><div class="d">${k[3]}</div></div>`).join('');
-  findings(A,a);trend();sdTables(A);kappa(A);digesters();hist(A,a);heat();scale();inputs(A);batches(A);
+  findings(A,a);trend();sdTables(A);kappa(A);surge();digesters();hist(A,a);heat();scale();inputs(A);batches(A);
   $('foot').textContent=`ที่มา: Google Sheet "Weight scale" แท็บ Weight ดึงสดทุกครั้งที่เปิดหน้า · ค่าที่เป็นไปไม่ได้ทางกายภาพถูกตัดออกจากการคำนวณ ${BADN} ค่า (GT ≤ 50 หรือ ≥ 200, after discharge เกิน ±50 ton, after DPL นอก 200–450 ton, Kappa นอก 5–40) · batch ที่ชีตยังไม่คำนวณ Weight Standard ใช้ Bulk density × Packing factor × 0.3 แทน และมีเครื่องหมาย * ในตาราง`+(PART?' · ครั้งนี้ดึงข้อมูลได้ทางเดียว บางเซลล์หรือบางแถวอาจขาด กด "โหลดข้อมูลใหม่" เพื่อลองอีกครั้ง':'');
 }
 function findings(A,a){
@@ -481,9 +526,9 @@ function batches(A){
     const out=(v,o,d)=>v==null?'–':o?`<span class="bad">${f(v,d)}</span>`:f(v,d);
     return`<tr><td>${dayY(r.t)}</td><td>${esc(r.no)}</td><td>${r.acc??'–'}</td><td>${esc(r.shift)}</td><td>D${r.dig}</td><td>${f(r.gt,0)}</td><td>${f(r.bdt,2)}</td><td>${f(r.std,2)}${r.est?'*':''}</td><td>${r.dev==null?'–':sg(r.dev)+'%'}</td><td style="text-align:left">${l?`<span class="tag"><i style="background:var(--${l[0]})"></i>${l[1]}</span>`:'–'}</td><td>${out(r.dis,r.dis<=ZERO[0]||r.dis>=ZERO[1],1)}</td><td>${out(r.dpl,r.dpl<SPAN[0]||r.dpl>SPAN[1],0)}</td><td>${f(r.kappa,2)}</td></tr>`}).join('')+'</tbody></table>':'<p class="note">ไม่มี batch ตามเงื่อนไขนี้</p>';
 }
-$('csv').onclick=()=>{const H=['date','cooking_no','batch_acc','shift','digester','chip_gt','chip_bdt','standard_bdt','standard_estimated','deviation_pct','after_discharge_ton','after_dpl_ton','dryness_pct','bulk_density','packing_factor','kappa','ea_ton','ea_on_wood_pct','h_factor'];
+$('csv').onclick=()=>{const H=['date','cooking_no','batch_acc','shift','digester','chip_gt','chip_bdt','standard_bdt','standard_estimated','deviation_pct','after_discharge_ton','after_dpl_ton','dryness_pct','bulk_density','packing_factor','kappa','ea_ton','ea_on_wood_pct','h_factor','surge_bin_pct','chip_weight_cal_gt'];
   const q=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const b=SHOWN.map(r=>[iso(r.t),r.no,r.acc,r.shift,r.dig,r.gt,r.bdt,r.std,r.est?1:0,r.dev==null?'':+r.dev.toFixed(3),r.dis,r.dpl,r.dry,r.bd,r.pf,r.kappa,r.ea,r.eap==null?'':+r.eap.toFixed(2),r.h].map(q).join(','));
+  const b=SHOWN.map(r=>[iso(r.t),r.no,r.acc,r.shift,r.dig,r.gt,r.bdt,r.std,r.est?1:0,r.dev==null?'':+r.dev.toFixed(3),r.dis,r.dpl,r.dry,r.bd,r.pf,r.kappa,r.ea,r.eap==null?'':+r.eap.toFixed(2),r.h,r.sb,r.cal].map(q).join(','));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[H.join(','),...b].join('\n')],{type:'text/csv'}));a.download=`weight-scale_${iso(S.from)}_${iso(S.to)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 let rz,w0=innerWidth;addEventListener('resize',()=>{if(innerWidth===w0)return;w0=innerWidth;clearTimeout(rz);rz=setTimeout(render,150)});
 load();
